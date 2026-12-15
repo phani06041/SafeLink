@@ -43,8 +43,9 @@ async def reply_for(text: str, sender: str = "local-tester") -> str:
 
     from safelink import card, check, rules
 
-    t = (text or "").strip()
-    low = t.lower()
+    # ASI:One passes the @mention along ("@safelink hi", "@agent1q… hi"): drop it before routing.
+    t = re.sub(r"^(\s*@[\w.-]+[\s,:]*)+", "", (text or "")).strip()
+    low = re.sub(r"[!.?,\s]+$", "", t.lower())
     m = re.fullmatch(r"(?i)\s*sl-?(\d{4,7})\s*", t)
     if m:
         row = check.public_view(store.get_check(int(m.group(1))))
@@ -52,8 +53,14 @@ async def reply_for(text: str, sender: str = "local-tester") -> str:
     if low in ("recent", "latest", "recent scams"):
         rows = [check.public_view(r) for r in store.list_checks(5, verdicts=(rules.SCAM, rules.SUSPICIOUS))]
         return card.recent_card(rows)
-    if low in ("", "help", "hi", "hello", "hey", "start", "?", "what can you do", "what do you do"):
+    if low in ("", "help", "start", "?", "menu") or re.fullmatch(
+            r"(what can you do|what do you do|who are you|how (does this|do you) work|what is (this|safelink))", low):
         return card.HELP
+    if re.fullmatch(r"(hi+|hii+|hello+|hey+|hola|namaste|namaskar|yo|hai|good (morning|afternoon|evening)|"
+                    r"(hi|hello|hey) (there|safelink))( safelink)?", low):
+        return card.GREETING
+    if re.fullmatch(r"(thanks?|thank you|thx|ty|ok(ay)?|cool|great|nice|👍)( (so much|a lot|safelink))?", low):
+        return card.THANKS
     reporter = check.reporter_id("fetch", sender)
     if store.count_recent(reporter, 3600) >= AGENT_RATE_PER_HOUR:
         return "🛡️ **SafeLink**\n\nYou've checked a lot of links this hour. Please try again in a little while."
@@ -65,7 +72,7 @@ async def reply_for(text: str, sender: str = "local-tester") -> str:
     except asyncio.TimeoutError:
         return ("🛡️ **SafeLink**\n\n❔ The page took too long to check, so I stopped instead of making you wait. "
                 "Treat the link as unsafe for now and send it again in a minute.\n\n"
-                f"`fallback_timeout · {time.perf_counter() - started:.1f} s`")
+                f"_fallback_timeout · {time.perf_counter() - started:.1f} s_")
     except Exception as exc:
         LOGGER.exception("check failed")
         return f"🛡️ **SafeLink**\n\nSomething went wrong on my side ({type(exc).__name__}). Please try again."

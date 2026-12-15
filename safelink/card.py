@@ -17,12 +17,16 @@ ADVICE = {
 }
 HELP = (
     "🛡️ **SafeLink**\n\n"
-    "Send me a suspicious link, or forward the whole scam SMS or WhatsApp message.\n\n"
-    "I open it in an isolated cloud browser (never on your phone), follow every redirect, take a screenshot "
-    "and tell you if it's a scam: fake KYC, parcel fee, electricity bill, OTP or card theft.\n\n"
-    "Try: `Is this safe? bit.ly/…` or paste the whole message.\n\n"
-    "Other commands: `recent` (latest scams people checked) · `SL-1001` (look up a check)"
+    "Got a weird link by SMS or WhatsApp? Don't tap it. Send it to me first.\n\n"
+    "I check it for you, away from your phone: I follow every redirect, read the page without running it, "
+    "check how old the website is and whether it's pretending to be a bank or brand. "
+    "Then I tell you **SCAM**, **SUSPICIOUS** or **NO RED FLAGS**, with the reasons.\n\n"
+    "**Try one now:** https://aramex.track-qp.com (a real phishing link, safe to send me)\n\n"
+    "You can also paste the whole message. Other things I understand: *recent* (latest scams people checked) "
+    "and *SL-1001* (look up an old check)."
 )
+GREETING = "👋 Hi! I'm SafeLink, your scam-link checker.\n\n" + HELP.split("\n\n", 1)[1]
+THANKS = "🛡️ Glad to help. Stay safe, and send me the next weird link you get before you tap it."
 
 
 def link_card(r: dict) -> str:
@@ -47,13 +51,13 @@ def link_card(r: dict) -> str:
     parts.append(ADVICE.get(v, ADVICE[rules.UNKNOWN]))
     links = [f"[Full report]({r['report_url']})"] if r.get("report_url", "").startswith("http") else []
     if r.get("others"):
-        links.append(f"I checked the first link only; send `{r['others'][0]}` on its own to check it too")
+        links.append(f"I checked the first link only; send {r['others'][0]} on its own to check it too")
     if links:
         parts.append(" · ".join(links))
     where = ("isolated Luxor cloud browser" if r.get("isolated_vm")
              else "safe page read" if r.get("opened") else "address checks only")
     cached = " · checked earlier today" if r.get("cached") else ""
-    parts.append(f"`{r.get('ref', '')} · {where} · {r.get('seconds', '?')} s{cached}`")
+    parts.append(f"_{r.get('ref', '')} · {where} · {r.get('seconds', '?')} s{cached}_")
     return "\n\n".join(p for p in parts if p)
 
 
@@ -71,5 +75,5 @@ def recent_card(rows: list[dict]) -> str:
     if not rows:
         return "🛡️ **SafeLink**\n\nNo scams checked yet. Send me a suspicious link!"
     lines = [f"{ICON.get(r['verdict'], '❔')} **{r['verdict']}** · {r['domain']}"
-             + (f" (pretends to be {r['brand']})" if r.get("brand") else "") + f" · `{r['ref']}`" for r in rows]
+             + (f" (pretends to be {r['brand']})" if r.get("brand") else "") + f" · {r['ref']}" for r in rows]
     return "🛡️ **Latest scams people checked**\n\n" + "\n\n".join(lines)

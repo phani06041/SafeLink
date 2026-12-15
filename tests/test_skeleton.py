@@ -21,3 +21,12 @@ def test_health_and_selftest_without_key():
 def test_store_roundtrip():
     store.put("x", {"a": 1})
     assert store.get("x") == {"a": 1}
+
+
+def test_greeting_with_mention():
+    import asyncio
+    import agent
+    from safelink import card
+    assert asyncio.run(agent.reply_for("@safelink hi")) == card.GREETING
+    assert asyncio.run(agent.reply_for("@agent1qabc Hello!")) == card.GREETING
+    assert asyncio.run(agent.reply_for("thanks")) == card.THANKS
