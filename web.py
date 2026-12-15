@@ -23,7 +23,8 @@ _last_selftest_trigger = 0.0
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "safelink", "uptime_s": int(time.time() - _STARTED),
-            "luxor_configured": sandbox.configured(), "db": store.backend}
+            "luxor_configured": sandbox.configured(), "db": store.backend,
+            "agent_address": store.get("agent_address")}
 
 
 @app.get("/api/luxor/selftest")

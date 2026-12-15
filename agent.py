@@ -89,6 +89,38 @@ def create_uagent():
     return agent
 
 
+def connect_mailbox_in_background() -> None:
+    """Create/refresh this agent's Agentverse mailbox without the local inspector.
+
+    uAgents only accepts /connect from 127.0.0.1, so we call it from inside the process,
+    using AGENTVERSE_API_KEY (an Agentverse API key Phani pastes into Render).
+    """
+    token = os.getenv("AGENTVERSE_API_KEY", "").strip()
+    if not token:
+        LOGGER.info("AGENTVERSE_API_KEY not set: mailbox must be connected via the inspector")
+        return
+
+    def _run() -> None:
+        import json
+        import time
+        import urllib.request
+
+        url = f"http://127.0.0.1:{int(os.getenv('AGENT_PORT', '8001'))}/connect"
+        body = json.dumps({"user_token": token, "agent_type": "mailbox"}).encode()
+        for attempt in range(10):
+            time.sleep(5)
+            try:
+                req = urllib.request.Request(url, data=body, method="POST",
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=20) as resp:
+                    LOGGER.info("mailbox connect: HTTP %s %s", resp.status, resp.read()[:200])
+                    return
+            except Exception as exc:
+                LOGGER.warning("mailbox connect attempt %d failed: %s", attempt + 1, type(exc).__name__)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def start_web_thread() -> None:
     import uvicorn
 
@@ -110,8 +142,10 @@ def main() -> None:
         return
     start_web_thread()
     agent = create_uagent()
+    store.put("agent_address", str(agent.address))
     print(f"Starting {agent.name}: {agent.address}")
     print(f"Agentverse profile: https://agentverse.ai/agents/details/{agent.address}/profile")
+    connect_mailbox_in_background()
     agent.run()
 
 
