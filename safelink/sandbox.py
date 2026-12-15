@@ -79,10 +79,17 @@ out["vm_ms"] = int((time.time() - t0) * 1000)
 print(json.dumps(out))
 '''
 
+_APT = ("export DEBIAN_FRONTEND=noninteractive; "
+        "printf 'Acquire::Retries \"8\";\\nAcquire::http::Timeout \"30\";\\n' > /etc/apt/apt.conf.d/80safelink; ")
 INSTALL_STEPS = [
-    ("root", "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-venv"),
+    ("root", _APT + "apt-get update -qq && apt-get install -y -qq python3-venv"),
     (None, f"python3 -m venv {VENV} && {VENV}/bin/pip install -q playwright"),
-    ("root", f"{VENV}/bin/playwright install-deps chromium"),
+    # Ubuntu's mirror sometimes refuses a few packages (seen: 403): refresh the index and retry.
+    ("root", _APT + "for i in 1 2 3 4; do apt-get update -qq; "
+             f"{VENV}/bin/playwright install-deps chromium && exit 0; "
+             "[ $i -ge 2 ] && sed -i -e 's|http://archive.ubuntu.com|https://mirrors.edge.kernel.org|g' "
+             "-e 's|http://security.ubuntu.com|https://mirrors.edge.kernel.org|g' "
+             "/etc/apt/sources.list.d/*.sources /etc/apt/sources.list 2>/dev/null; sleep $((i*5)); done; exit 1"),
     (None, f"{VENV}/bin/playwright install chromium"),
 ]
 
@@ -123,7 +130,7 @@ def build_snapshot() -> dict:
             t = time.time()
             res = sb.exec("bash", "-lc", cmd, user=user, timeout=900, max_output_bytes=20000)
             log.append({"cmd": cmd.split("&&")[-1].strip()[:80], "ok": res.ok, "s": round(time.time() - t, 1),
-                        "err": res.stderr.decode(errors="replace")[-400:] if not res.ok else ""})
+                        "err": (res.stderr + res.stdout).decode(errors="replace")[-900:] if not res.ok else ""})
             if not res.ok:
                 raise RuntimeError(f"install step failed: {log[-1]}")
         sb.fs.write_text(f"{HOME}/probe.py", PROBE_SCRIPT)
