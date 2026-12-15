@@ -161,3 +161,11 @@ def test_web_check_flow(fake):
     assert c.post("/api/check", json={"url": "file:///etc/passwd"}).status_code == 400
     assert c.get("/").status_code == 200
     assert "verdicts" in c.get("/api/stats").json()
+
+
+def test_sbi_kyc_text_with_otp_is_scam():
+    from safelink import rules
+    a = rules.score_url("sbi-kyc-update.top", "sbi-kyc-update.top", None, None,
+                        message_text="Your SBI account will be blocked today. Update KYC and enter OTP")
+    assert a.official == "onlinesbi.sbi"
+    assert a.score >= 60

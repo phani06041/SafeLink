@@ -110,6 +110,12 @@ def _lev(a: str, b: str) -> int:
     return prev[-1]
 
 
+def official_site(brand: str) -> str:
+    """The official domain to show people: the first one that looks like a web address."""
+    doms = BRANDS[brand][1]
+    return next((d for d in doms if "." in d), doms[0])
+
+
 def is_official(host: str) -> bool:
     host = host.lower()
     return any(host == d or host.endswith("." + d) for d in OFFICIAL)
@@ -141,9 +147,9 @@ def lookalike(host: str) -> tuple[str, str] | None:
         for n in names:
             key = n.replace(" ", "")
             if len(key) >= 5 and key in host.replace("-", "").replace(".", ""):
-                return brand, doms[0]
+                return brand, official_site(brand)
             if len(key) >= 3 and any(t == key or t.startswith(key) or t.endswith(key) for t in tokens):
-                return brand, doms[0]
+                return brand, official_site(brand)
     return None
 
 
@@ -164,7 +170,7 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
     brand_seen = brand_in_text(page_text)
     if brand_seen and not is_official(final_host) and not a.brand:
         a.brand = brand_seen
-        a.official = BRANDS[brand_seen][1][0]
+        a.official = official_site(brand_seen)
 
     fields = (probe or {}).get("fields") or []
     blob = " ".join(" ".join(str(f.get(k, "")) for k in ("name", "id", "placeholder", "label", "type")) for f in fields).lower()
@@ -175,6 +181,11 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
         a.add(50, "asks for " + " + ".join(asked[:3]), "sensitive")
     elif asked and is_official(final_host):
         pass  # the real bank asking for a password is normal
+    if not asked and not is_official(final_host) and (a.brand or a.score):
+        in_msg = [label for label in ("OTP", "CVV", "UPI PIN / MPIN", "Aadhaar number")
+                  if re.search(SENSITIVE_FIELDS[label], message_text or "", re.I)]
+        if in_msg:
+            a.add(20, "the message asks you to enter your " + " / ".join(in_msg), "sensitive_msg")
 
     if age_days is not None and age_days < 30 and not is_official(final_host):
         a.add(25, "website was registered today" if age_days == 0
