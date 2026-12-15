@@ -91,6 +91,11 @@ def configured() -> bool:
     return bool(os.getenv("LUXOR_API_KEY", "").strip())
 
 
+def ready() -> bool:
+    """Key set and the Chromium snapshot exists, so a check can open pages."""
+    return configured() and bool(snapshot_id())
+
+
 def snapshot_id() -> str | None:
     snap = store.get(SNAPSHOT_KEY)
     return snap.get("id") if snap else None

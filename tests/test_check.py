@@ -1,0 +1,163 @@
+import asyncio
+import os
+import time
+
+os.environ["SAFELINK_DB"] = f"/tmp/safelink-test-{os.getpid()}.db"
+os.environ.pop("TURSO_DATABASE_URL", None)
+os.environ["PUBLIC_BASE_URL"] = "https://safelink.test"
+
+import pytest  # noqa: E402
+
+from safelink import card, check, rdap, rules, sandbox, store, urls  # noqa: E402
+
+SCAM_PROBE = {
+    "final_url": "https://sbi-kyc-verify.xyz/login",
+    "hops": [{"url": "https://bit.ly/kyc-upd8", "status": 301},
+             {"url": "https://sbi-kyc-verify.xyz/login", "status": 200}],
+    "title": "SBI KYC Update", "text": "Your SBI account will be blocked today. Update KYC.",
+    "fields": [{"type": "text", "name": "otp", "label": "Enter OTP"},
+               {"type": "text", "name": "cardnumber", "placeholder": "Card number"}],
+    "screenshot": True, "screenshot_b64": "/9j/AA==", "session_id": "sess-1",
+}
+
+
+@pytest.fixture
+def fake(monkeypatch):
+    state = {"probe": None, "age": None, "delay": 0.0, "dns": True, "calls": 0}
+
+    def probe(url, budget_ms=8000):
+        state["calls"] += 1
+        time.sleep(state["delay"])
+        return dict(state["probe"]) if state["probe"] else {"error": "boom"}
+
+    async def age(domain, timeout=3.0):
+        return state["age"]
+
+    monkeypatch.setattr(sandbox, "ready", lambda: True)
+    monkeypatch.setattr(sandbox, "probe", probe)
+    monkeypatch.setattr(rdap, "domain_age_days", age)
+    monkeypatch.setattr(check, "resolves_public", lambda host: state["dns"])
+    return state
+
+
+def run(text, **kw):
+    return asyncio.run(check.check_message(text, reporter="r_test", channel="test", **kw))
+
+
+def test_extract_urls_handles_sms_and_defanged():
+    sms = "Dear customer, your parcel is on hold. Pay Rs 25 at indiapost-redelivery.top/pay now. Mail help@post.in"
+    assert urls.extract_urls(sms) == ["indiapost-redelivery.top/pay"]
+    assert urls.extract_urls("hxxps://evil[.]xyz/a and bit.ly/x9 and www.c.com") == ["https://evil.xyz/a", "bit.ly/x9"]
+    assert urls.extract_urls("no links here, version 1.2 ok") == []
+
+
+@pytest.mark.parametrize("bad", ["file:///etc/passwd", "http://localhost:8000", "http://10.0.0.5/x",
+                                 "http://127.0.0.1", "ftp://x.com", "http://printer.local"])
+def test_refuses_unsafe_targets(bad):
+    with pytest.raises(urls.RefusedURL):
+        urls.normalise(bad)
+
+
+def test_display_never_shows_query():
+    assert urls.display_url("https://a.com/p?token=secret#x") == "a.com/p"
+    assert urls.registered_domain("x.sbi-kyc.verify.co.in") == "verify.co.in"
+
+
+def test_lookalikes():
+    assert rules.lookalike("sbi-kyc-verify.xyz")[0] == "SBI"
+    assert rules.lookalike("hdfcbank-rewards.top")[0] == "HDFC Bank"
+    assert rules.lookalike("flipkrat.com")[0] == "Flipkart"
+    assert rules.lookalike("www.onlinesbi.sbi") is None
+    assert rules.lookalike("lesbianhistory.org") is None
+    assert rules.lookalike("kodak.com") is None
+
+
+def test_scam_page_is_scam(fake):
+    fake["probe"], fake["age"] = SCAM_PROBE, 3
+    r = run("Is this safe? bit.ly/kyc-upd8")
+    assert r["verdict"] == rules.SCAM
+    joined = " ".join(r["reasons"])
+    assert "OTP" in joined and "SBI" in joined and "3 days old" in joined
+    assert r["final_domain"] == "sbi-kyc-verify.xyz"
+    assert [c["domain"] for c in r["chain"]] == ["bit.ly", "sbi-kyc-verify.xyz"]
+    assert r["screenshot_url"].endswith(f"/c/{r['id']}/shot.jpg")
+    text = card.link_card(r)
+    assert "SCAM" in text and "1930" in text and "Luxor" in text
+
+
+def test_real_bank_login_has_no_flags(fake):
+    fake["probe"] = {"final_url": "https://www.onlinesbi.sbi/", "hops": [{"url": "https://www.onlinesbi.sbi/", "status": 200}],
+                     "title": "State Bank of India", "text": "Login to SBI net banking",
+                     "fields": [{"type": "password", "name": "password"}], "screenshot": True,
+                     "screenshot_b64": "/9j/AA==", "session_id": "s"}
+    fake["age"] = 4000
+    r = run("https://www.onlinesbi.sbi")
+    assert r["verdict"] == rules.SAFE and r["reasons"] == []
+
+
+def test_slow_page_returns_within_budget(fake):
+    fake["probe"], fake["delay"], fake["age"] = SCAM_PROBE, 5.0, None
+    async def timed():
+        t = time.perf_counter()
+        res = await check.check_message("https://slow-example-site.com/x", reporter="r", channel="t", budget_s=2.0)
+        return res, time.perf_counter() - t
+
+    r, took = asyncio.run(timed())
+    assert took < 3.0
+    assert r["verdict"] in (rules.UNKNOWN, rules.SUSPICIOUS)
+    assert r["note"]
+
+
+def test_cache_reuses_recent_result(fake):
+    fake["probe"], fake["age"] = SCAM_PROBE, 3
+    first = run("https://cache-test-sbi-kyc.xyz/a")
+    calls = fake["calls"]
+    again = run("look: https://cache-test-sbi-kyc.xyz/a")
+    assert again["id"] == first["id"] and again.get("cached") and fake["calls"] == calls
+
+
+def test_dead_domain_couldnt_open(fake):
+    fake["dns"] = None
+    r = run("https://this-does-not-exist-12345.com")
+    assert r["verdict"] == rules.UNKNOWN and "doesn't exist" in r["note"]
+
+
+def test_text_only_scam():
+    r = check.text_only("Dear customer your SBI account will be blocked today. Share OTP and call 9876543210")
+    assert r["verdict"] in (rules.SCAM, rules.SUSPICIOUS) and r["kind"] == "text"
+
+
+def test_agent_routes(fake):
+    import agent
+
+    assert "SafeLink" in asyncio.run(agent.reply_for("help"))
+    fake["probe"], fake["age"] = SCAM_PROBE, 3
+    out = asyncio.run(agent.reply_for("bit.ly/agent-route-test", "agent1qtest"))
+    assert "SCAM" in out
+    assert "Latest scams" in asyncio.run(agent.reply_for("recent"))
+    import re
+
+    ref = re.search(r"SL-\d+", out).group(0)
+    assert "SCAM" in asyncio.run(agent.reply_for(ref))
+
+
+def test_web_check_flow(fake):
+    from fastapi.testclient import TestClient
+
+    import web
+
+    fake["probe"], fake["age"] = SCAM_PROBE, 3
+    c = TestClient(web.app)
+    r = c.post("/api/check", json={"url": "https://web-flow-sbi-kyc.xyz"}).json()
+    cid = r["id"]
+    for _ in range(30):
+        got = c.get(f"/api/checks/{cid}").json()
+        if got["status"] == "done":
+            break
+        time.sleep(0.1)
+    assert got["verdict"] == rules.SCAM and "token" not in str(got)
+    assert c.get(f"/c/{cid}").status_code == 200
+    assert c.get(f"/c/{cid}/shot.jpg").headers["content-type"] == "image/jpeg"
+    assert c.post("/api/check", json={"url": "file:///etc/passwd"}).status_code == 400
+    assert c.get("/").status_code == 200
+    assert "verdicts" in c.get("/api/stats").json()

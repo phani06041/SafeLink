@@ -47,6 +47,13 @@ def connect():
             _con = sqlite3.connect(_db_path(), check_same_thread=False)
             backend = "sqlite"
         _con.execute("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated REAL NOT NULL)")
+        _con.execute("""CREATE TABLE IF NOT EXISTS checks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, created REAL NOT NULL, url_hash TEXT NOT NULL,
+            reporter TEXT, channel TEXT, status TEXT NOT NULL, verdict TEXT, score INTEGER,
+            display TEXT, final_display TEXT, brand TEXT, result TEXT, screenshot TEXT)""")
+        _con.execute("CREATE INDEX IF NOT EXISTS checks_hash ON checks (url_hash, created)")
+        _con.execute("INSERT OR IGNORE INTO sqlite_sequence (name, seq) SELECT 'checks', 1000 "
+                     "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'checks')")
         _con.commit()
         _sync()
         return _con
@@ -73,3 +80,82 @@ def put(key: str, value) -> None:
                     (key, json.dumps(value), time.time()))
         con.commit()
         _sync()
+
+
+_COLS = ("id", "created", "url_hash", "reporter", "channel", "status", "verdict", "score", "display",
+         "final_display", "brand", "result", "screenshot")
+
+
+def _row(r) -> dict | None:
+    if not r:
+        return None
+    d = dict(zip(_COLS, r))
+    d["result"] = json.loads(d["result"]) if d.get("result") else {}
+    return d
+
+
+def new_check(url_hash: str, display: str, reporter: str, channel: str) -> int:
+    with _lock:
+        con = connect()
+        cur = con.execute("INSERT INTO checks (created, url_hash, reporter, channel, status, display) "
+                          "VALUES (?, ?, ?, ?, 'checking', ?) RETURNING id", (time.time(), url_hash, reporter, channel, display))
+        new_id = cur.fetchone()[0]
+        con.commit()
+        _sync()
+        return int(new_id)
+
+
+def finish_check(check_id: int, *, verdict: str, score: int, final_display: str, brand: str | None,
+                 result: dict, screenshot: str | None) -> None:
+    with _lock:
+        con = connect()
+        con.execute("UPDATE checks SET status='done', verdict=?, score=?, final_display=?, brand=?, result=?, "
+                    "screenshot=? WHERE id=?", (verdict, score, final_display, brand, json.dumps(result),
+                                                screenshot, check_id))
+        con.commit()
+        _sync()
+
+
+def get_check(check_id: int) -> dict | None:
+    with _lock:
+        r = connect().execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE id = ?", (check_id,)).fetchone()
+    return _row(r)
+
+
+def recent_for_hash(url_hash: str, max_age_s: float) -> dict | None:
+    with _lock:
+        r = connect().execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE url_hash = ? AND status = 'done' "
+                              "AND created > ? ORDER BY id DESC LIMIT 1", (url_hash, time.time() - max_age_s)).fetchone()
+    return _row(r)
+
+
+def list_checks(limit: int = 20, verdicts: tuple[str, ...] | None = None) -> list[dict]:
+    q = f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done'"
+    args: list = []
+    if verdicts:
+        q += f" AND verdict IN ({', '.join('?' * len(verdicts))})"
+        args += list(verdicts)
+    q += " ORDER BY id DESC LIMIT ?"
+    args.append(limit)
+    with _lock:
+        rows = connect().execute(q, args).fetchall()
+    return [_row(r) for r in rows]
+
+
+def count_recent(reporter: str, window_s: float) -> int:
+    with _lock:
+        r = connect().execute("SELECT COUNT(*) FROM checks WHERE reporter = ? AND created > ?",
+                              (reporter, time.time() - window_s)).fetchone()
+    return int(r[0]) if r else 0
+
+
+def stats(days: int = 7) -> dict:
+    since = time.time() - days * 86400
+    with _lock:
+        con = connect()
+        by_v = con.execute("SELECT verdict, COUNT(*) FROM checks WHERE status='done' AND created > ? GROUP BY verdict",
+                           (since,)).fetchall()
+        by_b = con.execute("SELECT brand, COUNT(*) FROM checks WHERE status='done' AND created > ? AND brand IS NOT NULL "
+                           "AND verdict IN ('SCAM','SUSPICIOUS') GROUP BY brand ORDER BY 2 DESC LIMIT 5", (since,)).fetchall()
+    return {"days": days, "verdicts": {v or "?": n for v, n in by_v}, "top_brands": [{"brand": b, "n": n} for b, n in by_b]}
+

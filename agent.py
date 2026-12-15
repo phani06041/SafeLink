@@ -13,7 +13,9 @@ Never run a local agent while Render is up (they share the mailbox).
 from __future__ import annotations
 
 import argparse
+import asyncio
 import logging
+import time
 import os
 import threading
 from datetime import datetime, timezone
@@ -32,17 +34,49 @@ from safelink import store
 logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(name)s: %(message)s")
 LOGGER = logging.getLogger("safelink.agent")
 
-INTRO = (
-    "🛡️ **SafeLink**\n\n"
-    "Send me a suspicious link, or forward the whole scam SMS.\n\n"
-    "I open it in an isolated cloud browser, follow every redirect, take a screenshot and tell you "
-    "if it's a scam (fake KYC, parcel fee, electricity bill, OTP or card theft).\n\n"
-    "The link checker goes live this week. Try again soon!"
-)
+AGENT_RATE_PER_HOUR = 10
 
 
-def reply_for(text: str) -> str:
-    return INTRO
+async def reply_for(text: str, sender: str = "local-tester") -> str:
+    """Route one ChatMessage to help / recent / lookup / a link check. Always returns text in time."""
+    import re
+
+    from safelink import card, check, rules
+
+    t = (text or "").strip()
+    low = t.lower()
+    m = re.fullmatch(r"(?i)\s*sl-?(\d{4,7})\s*", t)
+    if m:
+        row = check.public_view(store.get_check(int(m.group(1))))
+        return card.link_card(row) if row and row.get("status") == "done" else f"I can't find SL-{m.group(1)}."
+    if low in ("recent", "latest", "recent scams"):
+        rows = [check.public_view(r) for r in store.list_checks(5, verdicts=(rules.SCAM, rules.SUSPICIOUS))]
+        return card.recent_card(rows)
+    if low in ("", "help", "hi", "hello", "hey", "start", "?", "what can you do", "what do you do"):
+        return card.HELP
+    reporter = check.reporter_id("fetch", sender)
+    if store.count_recent(reporter, 3600) >= AGENT_RATE_PER_HOUR:
+        return "🛡️ **SafeLink**\n\nYou've checked a lot of links this hour. Please try again in a little while."
+    sla = float(os.getenv("AGENT_SLA_SECONDS", "15") or 15)
+    started = time.perf_counter()
+    try:
+        r = await asyncio.wait_for(check.check_message(t, reporter=reporter, channel="fetch", budget_s=sla - 1.5),
+                                   timeout=sla)
+    except asyncio.TimeoutError:
+        return ("🛡️ **SafeLink**\n\n❔ The page took too long to check, so I stopped instead of making you wait. "
+                "Treat the link as unsafe for now and send it again in a minute.\n\n"
+                f"`fallback_timeout · {time.perf_counter() - started:.1f} s`")
+    except Exception as exc:
+        LOGGER.exception("check failed")
+        return f"🛡️ **SafeLink**\n\nSomething went wrong on my side ({type(exc).__name__}). Please try again."
+    kind = r.get("kind")
+    if kind == "link":
+        return card.link_card(r)
+    if kind == "text":
+        return card.text_card(r)
+    if kind == "refused":
+        return f"🛡️ **SafeLink**\n\n{r['message']}"
+    return card.HELP
 
 
 def extract_user_text(content_items) -> str:
@@ -78,7 +112,7 @@ def create_uagent():
             return
         track_shipmas_user(sender)
         await ctx.send(sender, ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(),
-                                           content=[TextContent(type="text", text=reply_for(text)),
+                                           content=[TextContent(type="text", text=await reply_for(text, sender)),
                                                     EndSessionContent(type="end-session")]))
 
     @chat_proto.on_message(ChatAcknowledgement)
@@ -133,8 +167,12 @@ def start_web_thread() -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description="SafeLink agent")
     ap.add_argument("--web-only", action="store_true")
+    ap.add_argument("--local-test", type=str, default=None)
     args = ap.parse_args()
     store.connect()
+    if args.local_test is not None:
+        print(asyncio.run(reply_for(args.local_test)))
+        return
     if args.web_only:
         import uvicorn
 

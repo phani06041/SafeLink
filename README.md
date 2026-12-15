@@ -4,9 +4,13 @@
 
 Merry Shipmas entry: Fetch.ai agent (ASI:One) + Luxor Agent Cloud + Shelled.
 
-## Status (day 1)
+## Status
 - `agent.py`: uAgents Chat Protocol agent + website in one process (Render free).
 - `safelink/sandbox.py`: Luxor wrapper. Builds a one-time Chromium snapshot, then each check runs `probe.py` inside a fresh VM (read-only: never types, clicks or downloads) and always terminates it (`max_duration` as backup).
+- `safelink/check.py`: the check. Extracts the link from any forwarded text, refuses private/local targets, runs the Luxor probe and an RDAP domain-age lookup in parallel under a 14 s budget, scores explainable red flags (`safelink/rules.py`: fake brand, asks for OTP/card/UPI PIN/Aadhaar, new domain, APK download, redirect hops, pressure words) and stores the result (Turso).
+- Verdicts: SCAM ≥ 60 · SUSPICIOUS 25–59 · NO RED FLAGS · COULDN'T OPEN. Every point comes with a reason.
+- Agent commands: a link or forwarded SMS · `help` · `recent` · `SL-1001`.
+- API (CORS open, no login): `POST /api/check {url}` → `{id}` then poll `GET /api/checks/{id}`; `GET /api/checks?verdict=SCAM,SUSPICIOUS`; `GET /api/stats?days=7`; report page `/c/{id}`; screenshot `/c/{id}/shot.jpg`. Public views show domain + verdict only, never the full link or query string.
 - `GET /api/luxor/selftest`: proof of real VM work (timings, redirect chain, page title) and `/api/luxor/selftest.jpg` (screenshot taken inside the VM).
 
 ## Run locally
