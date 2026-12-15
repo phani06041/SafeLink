@@ -177,7 +177,8 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
         pass  # the real bank asking for a password is normal
 
     if age_days is not None and age_days < 30 and not is_official(final_host):
-        a.add(25, f"website is only {age_days} day{'s' if age_days != 1 else ''} old", "young")
+        a.add(25, "website was registered today" if age_days == 0
+              else f"website is only {age_days} day{'s' if age_days != 1 else ''} old", "young")
     elif age_days is not None and age_days < 180 and not is_official(final_host) and (a.brand or asked):
         a.add(10, f"website is only {age_days // 30} months old", "young")
 
