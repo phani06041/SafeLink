@@ -212,9 +212,10 @@ INSPECT_CMD = ("set +e; cat /etc/os-release | head -2; whoami; echo HOME=$HOME; 
                "do printf '%s: ' $b; command -v $b || echo -; done; "
                "ls -d ~/.cache/ms-playwright/* /ms-playwright/* /opt/* 2>/dev/null | head -20; "
                "python3 -c 'import playwright; print(\"py-playwright ok\")' 2>&1 | tail -1; "
-               "timeout 8 curl -sI http://archive.ubuntu.com/ubuntu/ | head -1; "
-               "timeout 8 curl -sI https://mirrors.edge.kernel.org/ubuntu/ | head -1; "
-               "timeout 8 curl -sI https://playwright.azureedge.net/ | head -1")
+               "for u in http://archive.ubuntu.com/ubuntu/ https://mirrors.edge.kernel.org/ubuntu/ "
+               "https://cdn.playwright.dev/ https://playwright.download.prss.microsoft.com/ https://example.com/ "
+               "https://www.google.com/ https://bit.ly/ https://pypi.org/simple/ https://dl.google.com/; "
+               "do printf '%s -> ' $u; timeout 6 curl -s -o /dev/null -w '%{http_code}\\n' $u || echo fail; done")
 
 
 def inspect_image(image: str | None) -> dict:
@@ -228,6 +229,12 @@ def inspect_image(image: str | None) -> dict:
         kw = {"image": image} if image else {}
         sb = _create(**kw)
         out["create_s"] = round(time.time() - t, 2)
+        try:
+            out["network_mode"] = str(getattr(sb, "network_mode", "?"))
+            out["network_restriction_reason"] = str(getattr(sb, "network_restriction_reason", "?"))
+            out["egress"] = repr(getattr(sb, "egress", None))[:600]
+        except Exception as exc:
+            out["egress_err"] = type(exc).__name__
         try:
             res = sb.exec("bash", "-lc", INSPECT_CMD, timeout=60, max_output_bytes=20000)
             out["output"] = (res.stdout + res.stderr).decode(errors="replace")[-3000:]
