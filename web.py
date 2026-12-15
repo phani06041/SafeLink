@@ -26,6 +26,12 @@ SELFTEST_COOLDOWN_S = 120
 _last_selftest_trigger = 0.0
 
 
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")),
+          name="static")
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "service": "safelink", "uptime_s": int(time.time() - _STARTED),

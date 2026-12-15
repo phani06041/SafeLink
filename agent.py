@@ -91,6 +91,7 @@ def create_uagent():
         ChatAcknowledgement, ChatMessage, EndSessionContent, TextContent, chat_protocol_spec,
     )
 
+    _base = (os.getenv("PUBLIC_BASE_URL") or "").rstrip("/")
     seed = os.getenv("AGENT_SEED", "").strip()
     if not seed:
         raise ValueError("Set AGENT_SEED (Render generates it from render.yaml).")
@@ -99,6 +100,12 @@ def create_uagent():
         seed=seed,
         port=int(os.getenv("AGENT_PORT", "8001")),
         mailbox=os.getenv("AGENT_MAILBOX", "true").lower() == "true",
+        handle=os.getenv("AGENT_HANDLE", "safelink") or None,
+        description=("Send a suspicious link or SMS. I open it safely, follow redirects and tell you in seconds "
+                     "if it's a scam (fake KYC, parcel fee, OTP or card theft), with reasons and what to do."),
+        readme_path=os.path.join(os.path.dirname(os.path.abspath(__file__)), "AGENT_README.md"),
+        avatar_url=f"{_base}/static/avatar.png" if _base else None,
+        banner_url=f"{_base}/static/banner.png" if _base else None,
         metadata={"geolocation": {"latitude": 20.5937, "longitude": 78.9629, "radius": 1500000}},
     )
     chat_proto = Protocol(spec=chat_protocol_spec)
