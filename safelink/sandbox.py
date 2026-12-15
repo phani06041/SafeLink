@@ -229,6 +229,7 @@ def inspect_image(image: str | None) -> dict:
         kw = {"image": image} if image else {}
         sb = _create(**kw)
         out["create_s"] = round(time.time() - t, 2)
+        out["session_id"] = sb.id
         try:
             out["network_mode"] = str(getattr(sb, "network_mode", "?"))
             out["network_restriction_reason"] = str(getattr(sb, "network_restriction_reason", "?"))
