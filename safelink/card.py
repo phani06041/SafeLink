@@ -50,7 +50,8 @@ def link_card(r: dict) -> str:
         links.append(f"I checked the first link only; send `{r['others'][0]}` on its own to check it too")
     if links:
         parts.append(" · ".join(links))
-    where = "isolated Luxor cloud browser" if r.get("isolated_vm") else "address checks only"
+    where = ("isolated Luxor cloud browser" if r.get("isolated_vm")
+             else "safe page read" if r.get("opened") else "address checks only")
     cached = " · checked earlier today" if r.get("cached") else ""
     parts.append(f"`{r.get('ref', '')} · {where} · {r.get('seconds', '?')} s{cached}`")
     return "\n\n".join(p for p in parts if p)

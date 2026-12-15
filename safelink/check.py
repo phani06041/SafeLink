@@ -9,7 +9,7 @@ import logging
 import os
 import time
 
-from . import rdap, rules, sandbox, store
+from . import feeds, fetchlite, rdap, rules, sandbox, store
 from .urls import (RefusedURL, display_url, extract_urls, host_of, normalise, registered_domain,
                    resolves_public, strip_tracking)
 
@@ -64,7 +64,11 @@ def text_only(text: str) -> dict:
 
 async def _probe(url: str, budget_s: float) -> dict | None:
     if not sandbox.ready():
-        return None
+        # Backup: follow redirects and read the HTML from our server, never running the page's code.
+        try:
+            return await asyncio.wait_for(fetchlite.lite_probe(url, budget_s=budget_s - 1.0), timeout=budget_s)
+        except asyncio.TimeoutError:
+            return {"error": "page took too long", "timed_out": True, "lite": True}
     loop = asyncio.get_running_loop()
     browse_ms = int(max(3.0, min(8.0, budget_s - 5.0)) * 1000)
     try:
@@ -112,8 +116,13 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
     reg = registered_domain(host)
     probe_task = asyncio.create_task(_probe(url, budget - 0.5)) if public else None
     age_task = asyncio.create_task(rdap.domain_age_days(reg))
+    feed_task = asyncio.create_task(asyncio.wait_for(feeds.warm(), timeout=4))
     probe = await probe_task if probe_task else None
     age = await age_task
+    try:
+        await feed_task
+    except Exception:
+        pass
 
     final_url = (probe or {}).get("final_url") or url
     final_host = host_of(final_url) or host
@@ -122,17 +131,24 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         left = budget - (time.perf_counter() - started)
         age = await rdap.domain_age_days(final_reg, timeout=max(0.5, min(2.5, left - 0.3))) if left > 1 else None
 
-    opened = bool(probe and probe.get("screenshot"))
+    lite = bool(probe and probe.get("lite"))
+    opened = bool(probe and (probe.get("screenshot") or (lite and "text" in probe and not probe.get("error"))))
     a = rules.score_url(host, final_host, probe, age, message_text=text)
+    listed = feeds.lookup(url, final_url)
+    if listed:
+        a.add(60, "listed as a known phishing site (OpenPhish)" if listed == "url"
+              else "this website is on a known phishing list (OpenPhish)", "feed")
     note = None
     if public is None:
         note = "This address doesn't exist (any more), so there was nothing to open."
     elif probe is None:
         note = "The cloud browser is offline right now, so I checked the address only."
+    elif lite and opened:
+        note = "Checked by reading the page safely from our server (no screenshot this time)."
     elif not opened:
         note = "The page didn't finish loading in time, so I checked what I could see."
         a.add(10, "page didn't load properly (scam pages often block checkers)", "noload")
-    has_strong = any(f.key in ("lookalike", "young", "sensitive", "apk") for f in a.findings)
+    has_strong = any(f.key in ("lookalike", "young", "sensitive", "apk", "feed") for f in a.findings)
     v = rules.verdict(a.score, opened=opened, has_strong=has_strong)
 
     chain = []

@@ -206,7 +206,7 @@ def check_page(check_id: int):
 <p><b>If you already entered details:</b> call your bank, then <b>1930</b> or report at
 <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</p>
 <p><a class="btn" href="https://wa.me/?text={quote('⚠️ SafeLink says ' + v + ': ' + str(r['domain']) + ' - ' + str(r['report_url']))}">Warn my family on WhatsApp</a></p>
-<p class="muted">{_esc(r['ref'])} · {'opened in an isolated Luxor cloud browser' if r['isolated_vm'] else 'address checks only'} · {_esc(r['seconds'])} s</p>"""
+<p class="muted">{_esc(r['ref'])} · {'opened in an isolated Luxor cloud browser' if r['isolated_vm'] else 'page read safely from our server, no screenshot' if r['opened'] else 'address checks only'} · {_esc(r['seconds'])} s</p>"""
     return HTMLResponse(_shell(f"{v} · {r['domain']}", body, og_image=r["screenshot_url"]))
 
 
