@@ -204,3 +204,41 @@ def selftest(url: str = "https://example.com") -> dict:
     out["finished"] = time.time()
     store.put(SELFTEST_KEY, out)
     return out
+
+
+INSPECT_KEY = "luxor_last_inspect"
+INSPECT_CMD = ("set +e; cat /etc/os-release | head -2; whoami; echo HOME=$HOME; "
+               "for b in chromium chromium-browser google-chrome google-chrome-stable chrome headless_shell node python3 pip3; "
+               "do printf '%s: ' $b; command -v $b || echo -; done; "
+               "ls -d ~/.cache/ms-playwright/* /ms-playwright/* /opt/* 2>/dev/null | head -20; "
+               "python3 -c 'import playwright; print(\"py-playwright ok\")' 2>&1 | tail -1; "
+               "timeout 8 curl -sI http://archive.ubuntu.com/ubuntu/ | head -1; "
+               "timeout 8 curl -sI https://mirrors.edge.kernel.org/ubuntu/ | head -1; "
+               "timeout 8 curl -sI https://playwright.azureedge.net/ | head -1")
+
+
+def inspect_image(image: str | None) -> dict:
+    """Diagnostics: what a Luxor image has (browsers, python, playwright) and which mirrors answer."""
+    if not _job_lock.acquire(blocking=False):
+        return {"status": "busy", **(busy() or {})}
+    out: dict = {"image": image or "(default)", "started": time.time()}
+    try:
+        _job.update(name=f"inspecting image {image or 'default'}", started=time.time())
+        t = time.time()
+        kw = {"image": image} if image else {}
+        sb = _create(**kw)
+        out["create_s"] = round(time.time() - t, 2)
+        try:
+            res = sb.exec("bash", "-lc", INSPECT_CMD, timeout=60, max_output_bytes=20000)
+            out["output"] = (res.stdout + res.stderr).decode(errors="replace")[-3000:]
+        finally:
+            sb.close()
+        out["status"] = "ok"
+    except Exception as exc:
+        out["status"] = "error"
+        out["error"] = f"{type(exc).__name__}: {str(exc)[:400]}"
+    finally:
+        _job.update(name=None, started=None)
+        _job_lock.release()
+    store.put(INSPECT_KEY, out)
+    return out

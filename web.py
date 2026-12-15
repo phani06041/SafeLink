@@ -56,6 +56,29 @@ def selftest_start():
     return {"status": "started", "poll": "/api/luxor/selftest"}
 
 
+_last_inspect_trigger = 0.0
+
+
+@app.post("/api/luxor/inspect")
+def inspect_start(image: str = "luxor/anchor:stable"):
+    """Diagnostics for picking the browser image (one at a time, 60 s cooldown)."""
+    global _last_inspect_trigger
+    if not sandbox.configured():
+        return JSONResponse({"error": "LUXOR_API_KEY is not set on the server"}, status_code=503)
+    if sandbox.busy() or time.time() - _last_inspect_trigger < 60:
+        return JSONResponse({"status": "busy", "running": sandbox.busy()}, status_code=429)
+    if image not in ("luxor/anchor:stable", "default"):
+        return JSONResponse({"error": "unknown image"}, status_code=400)
+    _last_inspect_trigger = time.time()
+    threading.Thread(target=sandbox.inspect_image, args=(None if image == "default" else image,), daemon=True).start()
+    return {"status": "started", "poll": "/api/luxor/inspect"}
+
+
+@app.get("/api/luxor/inspect")
+def inspect_status():
+    return {"running": sandbox.busy(), "last": store.get(sandbox.INSPECT_KEY)}
+
+
 @app.get("/api/luxor/selftest.jpg")
 def selftest_screenshot():
     b64 = store.get("luxor_last_screenshot")
