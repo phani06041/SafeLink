@@ -52,6 +52,9 @@ def connect():
             reporter TEXT, channel TEXT, status TEXT NOT NULL, verdict TEXT, score INTEGER,
             display TEXT, final_display TEXT, brand TEXT, result TEXT, screenshot TEXT)""")
         _con.execute("CREATE INDEX IF NOT EXISTS checks_hash ON checks (url_hash, created)")
+        _con.execute("""CREATE TABLE IF NOT EXISTS visits (
+            day TEXT NOT NULL, visitor TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
+            PRIMARY KEY (day, visitor, page))""")
         _con.execute("INSERT OR IGNORE INTO sqlite_sequence (name, seq) SELECT 'checks', 1000 "
                      "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = 'checks')")
         _con.commit()
@@ -159,3 +162,32 @@ def stats(days: int = 7) -> dict:
                            "AND verdict IN ('SCAM','SUSPICIOUS') GROUP BY brand ORDER BY 2 DESC LIMIT 5", (since,)).fetchall()
     return {"days": days, "verdicts": {v or "?": n for v, n in by_v}, "top_brands": [{"brand": b, "n": n} for b, n in by_b]}
 
+
+
+def record_visit(visitor: str, page: str) -> None:
+    """One row per (day, hashed visitor, page); n counts repeat views. No IPs or user agents are stored."""
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    with _lock:
+        con = connect()
+        con.execute("INSERT INTO visits (day, visitor, page, n) VALUES (?, ?, ?, 1) "
+                    "ON CONFLICT (day, visitor, page) DO UPDATE SET n = n + 1", (day, visitor, page[:40]))
+        con.commit()
+        _sync()
+
+
+def counters() -> dict:
+    day = time.strftime("%Y-%m-%d", time.gmtime())
+    with _lock:
+        con = connect()
+        v = con.execute("SELECT COUNT(DISTINCT visitor), COALESCE(SUM(n), 0) FROM visits").fetchone()
+        t = con.execute("SELECT COUNT(DISTINCT visitor) FROM visits WHERE day = ?", (day,)).fetchone()
+        c = con.execute("SELECT COUNT(*), SUM(CASE WHEN verdict IN ('SCAM','SUSPICIOUS') THEN 1 ELSE 0 END) "
+                        "FROM checks WHERE status = 'done'").fetchone()
+    return {"visitors": int(v[0] or 0), "page_views": int(v[1] or 0), "visitors_today": int(t[0] or 0),
+            "links_checked": int(c[0] or 0), "scams_caught": int(c[1] or 0)}
+
+
+def page_views(page: str) -> int:
+    with _lock:
+        r = connect().execute("SELECT COALESCE(SUM(n), 0) FROM visits WHERE page = ?", (page,)).fetchone()
+    return int(r[0] or 0)
