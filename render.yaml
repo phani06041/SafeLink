@@ -1,0 +1,41 @@
+# Render Blueprint: one free web service running the SafeLink agent + website.
+# Free instances sleep after 15 min idle: point UptimeRobot at /api/health every 5 min.
+services:
+  - type: web
+    name: safelink
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python agent.py
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: AGENT_NAME
+        value: safelink
+      - key: AGENT_MAILBOX
+        value: "true"
+      - key: AGENT_SLA_SECONDS
+        value: "15"
+      # Generated once by Render. Never change AGENT_SEED after registering the agent.
+      - key: AGENT_SEED
+        generateValue: true
+      - key: SAFELINK_SALT
+        generateValue: true
+      # Pasted by Phani in the Render dashboard.
+      - key: LUXOR_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: MS_PROJECT_ID
+        sync: false
+      - key: MS_INGEST_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
