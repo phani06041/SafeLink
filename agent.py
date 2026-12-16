@@ -37,7 +37,7 @@ LOGGER = logging.getLogger("safelink.agent")
 AGENT_RATE_PER_HOUR = 10
 
 
-async def reply_for(text: str, sender: str = "local-tester") -> str:
+async def reply_for(text: str, sender: str = "local-tester", channel: str = "fetch") -> str:
     """Route one ChatMessage to help / recent / lookup / a link check. Always returns text in time."""
     import re
 
@@ -61,13 +61,13 @@ async def reply_for(text: str, sender: str = "local-tester") -> str:
         return card.GREETING
     if re.fullmatch(r"(thanks?|thank you|thx|ty|ok(ay)?|cool|great|nice|👍)( (so much|a lot|safelink))?", low):
         return card.THANKS
-    reporter = check.reporter_id("fetch", sender)
+    reporter = check.reporter_id(channel, sender)
     if store.count_recent(reporter, 3600) >= AGENT_RATE_PER_HOUR:
         return "🛡️ **SafeLink**\n\nYou've checked a lot of links this hour. Please try again in a little while."
     sla = float(os.getenv("AGENT_SLA_SECONDS", "15") or 15)
     started = time.perf_counter()
     try:
-        r = await asyncio.wait_for(check.check_message(t, reporter=reporter, channel="fetch", budget_s=sla - 1.5),
+        r = await asyncio.wait_for(check.check_message(t, reporter=reporter, channel=channel, budget_s=sla - 1.5),
                                    timeout=sla)
     except asyncio.TimeoutError:
         return ("🛡️ **SafeLink**\n\n❔ The page took too long to check, so I stopped instead of making you wait. "

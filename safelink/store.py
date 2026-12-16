@@ -133,7 +133,7 @@ def recent_for_hash(url_hash: str, max_age_s: float) -> dict | None:
 
 
 def list_checks(limit: int = 20, verdicts: tuple[str, ...] | None = None) -> list[dict]:
-    q = f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done'"
+    q = f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'"
     args: list = []
     if verdicts:
         q += f" AND verdict IN ({', '.join('?' * len(verdicts))})"
@@ -182,7 +182,7 @@ def counters() -> dict:
         v = con.execute("SELECT COUNT(DISTINCT visitor), COALESCE(SUM(n), 0) FROM visits").fetchone()
         t = con.execute("SELECT COUNT(DISTINCT visitor) FROM visits WHERE day = ?", (day,)).fetchone()
         c = con.execute("SELECT COUNT(*), SUM(CASE WHEN verdict IN ('SCAM','SUSPICIOUS') THEN 1 ELSE 0 END) "
-                        "FROM checks WHERE status = 'done'").fetchone()
+                        "FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'").fetchone()
     return {"visitors": int(v[0] or 0), "page_views": int(v[1] or 0), "visitors_today": int(t[0] or 0),
             "links_checked": int(c[0] or 0), "scams_caught": int(c[1] or 0)}
 
@@ -193,7 +193,7 @@ def powerup_counts() -> dict:
         con = connect()
         r = con.execute("SELECT SUM(CASE WHEN channel = 'fetch' THEN 1 ELSE 0 END), "
                         "SUM(CASE WHEN result LIKE '%\"isolated_vm\": true%' THEN 1 ELSE 0 END) "
-                        "FROM checks WHERE status = 'done'").fetchone()
+                        "FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'").fetchone()
         last = con.execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND screenshot IS NOT NULL "
                            "AND verdict IN ('SCAM','SUSPICIOUS') AND result LIKE '%\"isolated_vm\": true%' "
                            "ORDER BY id DESC LIMIT 1").fetchone()

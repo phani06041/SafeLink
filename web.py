@@ -202,6 +202,23 @@ def api_powerups():
     }
 
 
+class AgentTry(BaseModel):
+    text: str
+
+
+@app.post("/api/agent/try")
+async def api_agent_try(body: AgentTry, request: Request):
+    """Runs the exact reply code the @safelink agent uses on ASI:One, for the scheduled smoke test.
+    Same per-sender hourly limit as the agent."""
+    from agent import reply_for  # lazy: agent.py imports this module's neighbours, not web
+
+    text = (body.text or "")[:2000]
+    sender = "try-" + _ip_reporter(request)
+    t0 = time.perf_counter()
+    reply = await reply_for(text, sender=sender, channel="smoke")
+    return {"reply": reply, "seconds": round(time.perf_counter() - t0, 2)}
+
+
 @app.get("/api/counters")
 def api_counters():
     return store.counters()
