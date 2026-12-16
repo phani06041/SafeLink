@@ -169,3 +169,11 @@ def test_sbi_kyc_text_with_otp_is_scam():
                         message_text="Your SBI account will be blocked today. Update KYC and enter OTP")
     assert a.official == "onlinesbi.sbi"
     assert a.score >= 60
+
+
+def test_summary_and_good_signs():
+    from safelink.check import summary
+    assert summary("SCAM", "Amazon", [], []).startswith("This is a fake Amazon page")
+    assert "OTP" in summary("SCAM", None, ["asks for OTP + card number"], [])
+    assert summary("NO RED FLAGS", None, [], ["this is the official Flipkart website"]).startswith("This looks like the real Flipkart website")
+    assert "bot check" in summary("SUSPICIOUS", None, [], [], bot_wall=True)

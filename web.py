@@ -320,7 +320,7 @@ def check_page(check_id: int, request: Request):
     <div class="pill {cls}">{icon} {_esc(v)}</div>
     <h1 class="domain">{_esc(r['domain'])}</h1>
     {('<p class="lands">lands on <b>' + _esc(r['final_domain']) + '</b></p>') if r['final_domain'] else ''}
-    <p class="tag">{_esc(tag)}</p>
+    <p class="tag">{_esc(r.get('summary') or tag)}</p>
   </div>
 </section>
 <section class="stats3">
@@ -331,6 +331,7 @@ def check_page(check_id: int, request: Request):
 <div class="grid2">
   <section class="card">
     <h2>Why</h2><ul class="reasons">{reasons}</ul>
+    {('<h3>Good signs</h3><ul class="goods">' + ''.join('<li>' + _esc(g) + '</li>' for g in r.get('good') or []) + '</ul>') if r.get('good') else ''}
     {('<p class="real">✔ Real site: <b>' + _esc(r['real_site']) + '</b></p>') if r['real_site'] else ''}
     {('<h3>Where the link goes</h3><div class="chain">' + chain + '</div>') if len(hops) > 1 else ''}
     {('<p class="muted">' + _esc(r['note']) + '</p>') if r['note'] else ''}
@@ -396,6 +397,9 @@ box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 6px rgba(217,178,111,.05)}
 .samples{display:flex;flex-wrap:wrap;gap:8px;color:var(--dim);font-size:.85rem;align-items:center}
 .samples button{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}
 .samples button:hover{color:var(--ink);border-color:var(--gold)}
+.box.ready{box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 3px rgba(217,178,111,.55)}
+.sumline{font-size:1.15rem;font-weight:600;margin:12px 0 4px;line-height:1.4}.result.scam .sumline{color:#ffb3b5}.result.ok .sumline{color:#a6efc9}.result.sus .sumline{color:#ffd79a}
+.goods{list-style:none;padding:0;margin:8px 0 0}.goods li{padding:6px 0 6px 24px;position:relative;color:var(--mute)}.goods li:before{content:"✓";position:absolute;left:4px;color:var(--ok)}
 .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:.84rem}.trust span:before{content:"✓ ";color:var(--gold)}
 .showcase{position:relative;justify-self:center}
 .showcase .phone{width:270px;position:relative;aspect-ratio:1/2;overflow:hidden}
@@ -573,7 +577,7 @@ HOME = r"""
 
 <section class="block" id="how">
   <div class="sechead"><div><div class="eyebrow">How a check works</div><h2>From weird SMS to <em>clear answer</em></h2></div>
-  <p>About six seconds end to end. Nothing on the page can run on your device, and we never store the full link.</p></div>
+  <p>Usually 6 to 12 seconds end to end, depending on how slow the page is. Nothing on the page can run on your device, and we never store the part of a link after "?".</p></div>
   <div class="flow">
     <div><i>i.</i><b>You paste or forward</b><span>The link or the whole message, here or to @safelink on ASI:One.</span><span class="who">Fetch.ai agent</span></div>
     <div><i>ii.</i><b>A throwaway VM opens it</b><span>Fresh Chromium, every redirect followed, page text and screenshot captured.</span><span class="who">Luxor sandbox</span></div>
@@ -619,7 +623,7 @@ let ptimer=null;
 function startProgress(){const t0=performance.now();
   out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>Checking safely…</b><span class="muted small" id="pel">0.0 s</span></div>
    <div class="pbar"><i id="pfill"></i></div><ol class="psteps">${STEPS.map(s=>'<li>'+s[1]+'</li>').join('')}</ol>
-   <p class="muted small">Usually 5 to 12 seconds. The page never runs on your device.</p></div>`;
+   <p class="muted small">Usually 6 to 12 seconds. The page never runs on your device.</p></div>`;
   clearInterval(ptimer);ptimer=setInterval(()=>{const e=(performance.now()-t0)/1000;const el=$('#pel');if(!el){clearInterval(ptimer);return}
     el.textContent=e.toFixed(1)+' s';$('#pfill').style.width=Math.min(95,100*(1-Math.exp(-e/5)))+'%';
     document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):''})},100)}
@@ -631,8 +635,11 @@ function show(r){
    <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>
    <p class="muted small">No link found, so only the words were checked.</p></div>`;return}
   out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div><span class="pill ${cls}">${ic} ${esc(v)}</span>
+   <p class="sumline">${esc(r.summary||'')}</p>
    <h2 class="domain" style="font-size:2rem">${esc(r.domain)}${r.final_domain&&r.final_domain!==r.domain?' <span class="muted" style="font-size:1.1rem">→ '+esc(r.final_domain)+'</span>':''}</h2>
    <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>
+   ${(r.good||[]).length?'<h3>Good signs</h3><ul class="goods">'+r.good.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':''}
+   ${r.note?'<p class="muted small">'+esc(r.note)+'</p>':''}
    ${r.real_site?'<p class="real">✔ Real site: <b>'+esc(r.real_site)+'</b></p>':''}
    <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a><span class="muted small" style="align-self:center">${esc(r.ref)} · ${esc(r.seconds)} s${r.isolated_vm?' · opened in a Luxor VM':''}</span></div></div>
    ${r.screenshot_url?`<img src="${esc(rel(r.screenshot_url))}" alt="screenshot">`:''}</div></div>`;
@@ -651,7 +658,7 @@ async function go(u){
   if(r.status==='checking')return poll(r.id,Date.now());show(r)}
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
-document.querySelectorAll('.samples button').forEach(b=>b.onclick=()=>{$('#u').value=b.dataset.u;go(b.dataset.u)});
+document.querySelectorAll('.samples button').forEach(b=>b.onclick=()=>{const u=$('#u');u.value=b.dataset.u;u.focus();u.setSelectionRange(u.value.length,u.value.length);$('#f').classList.add('ready');setTimeout(()=>$('#f').classList.remove('ready'),1200)});
 function loadRecent(){fetch('/api/checks?limit=6&verdict=SCAM,SUSPICIOUS').then(r=>r.json()).then(d=>{
   $('#recent').innerHTML=d.checks.length?d.checks.map(c=>`<div class="row"><span class="mini ${CLS[c.verdict]||'unk'}">${esc(c.verdict)}</span>
    <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span>${c.isolated_vm?'<span class="muted small">Luxor VM</span>':''}<a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}

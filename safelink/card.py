@@ -35,6 +35,8 @@ def link_card(r: dict) -> str:
     if r.get("final_domain") and r["final_domain"] != (r.get("domain") or "").split("/")[0]:
         head += f" → **{r['final_domain']}**"
     parts = [head]
+    if r.get("summary"):
+        parts.append(f"**{r['summary']}**")
     if r.get("screenshot_url"):
         parts.append(f"![screenshot of the page]({r['screenshot_url']})")
     reasons = r.get("reasons") or []
@@ -42,6 +44,8 @@ def link_card(r: dict) -> str:
         parts.append("**Why:** " + " · ".join(reasons))
     elif v == rules.SAFE:
         parts.append("**Why:** no red flags found (no fake brand, no request for OTP, card or PIN).")
+    if r.get("good"):
+        parts.append("**Good signs:** " + " · ".join(r["good"]))
     if r.get("real_site"):
         parts.append(f"**Real site:** {r['real_site']}")
     if len(r.get("chain") or []) > 1:

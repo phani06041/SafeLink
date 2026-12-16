@@ -35,17 +35,54 @@ def public_base() -> str:
     return (os.getenv("PUBLIC_BASE_URL") or "").rstrip("/")
 
 
+_BOT_WALL = ("verify you are human", "just a moment", "attention required", "captcha", "access denied")
+
+
+def summary(v: str | None, brand: str | None, reasons: list, good: list, bot_wall: bool = False) -> str:
+    """One plain sentence for people who won't read the evidence list."""
+    asked = next((r for r in reasons if r.startswith("asks for ")), None)
+    if v == "SCAM":
+        if brand:
+            return f"This is a fake {brand} page. Don't open it and don't type anything into it."
+        if asked:
+            return f"This page tries to get your {asked[9:]}. Don't open it."
+        return "This link shows strong signs of a scam. Don't open it and don't type anything into it."
+    if v == "SUSPICIOUS":
+        if bot_wall:
+            return "This site hid behind a bot check. Don't enter any details until you've confirmed who sent it."
+        return "Something about this link looks off. Don't enter any details until you've confirmed who sent it."
+    if v == "NO RED FLAGS":
+        official = next((g for g in good if g.startswith("this is the official ")), None)
+        if official:
+            return "This looks like the real " + official[len("this is the official "):] + ". Still, never share an OTP or PIN."
+        return "We found no signs of a scam. Still, never share an OTP or PIN with anyone."
+    return "We couldn't open this page. Treat it as unsafe until you know who sent it."
+
+
 def _public(row: dict) -> dict:
     """What anyone may see: no full URL, no query string, no reporter."""
     res = row.get("result") or {}
     base = public_base()
+    title = (res.get("title") or "").lower()
+    bot_wall = any(w in title for w in _BOT_WALL)
+    shot = row.get("screenshot") or ""
+    # A plain white 780x1560 JPEG is ~10k base64 chars; real pages are 40k+. (Tiny test fixtures stay visible.)
+    blank_shot = 1000 < len(shot) < 14000
+    note = res.get("note")
+    if bot_wall:
+        note = ("The site showed a \"verify you are human\" wall to our browser. Scam pages often do this "
+                "to hide from link checkers.")
+    elif blank_shot and not note:
+        note = "The page stayed blank in our browser (it may block automated visitors), so there's no screenshot."
     return {
+        "summary": summary(row.get("verdict"), row.get("brand"), res.get("reasons", []), res.get("good") or [], bot_wall),
+        "good": res.get("good") or [], "bot_wall": bot_wall,
         "id": row["id"], "ref": f"SL-{row['id']}", "status": row["status"], "verdict": row.get("verdict"),
         "score": row.get("score"), "domain": row.get("display"), "final_domain": row.get("final_display"),
         "brand": row.get("brand"), "reasons": res.get("reasons", []), "chain": res.get("chain", []),
         "real_site": res.get("real_site"), "title": res.get("title"), "seconds": res.get("seconds"),
-        "opened": res.get("opened"), "note": res.get("note"), "checked_at": row.get("created"),
-        "screenshot_url": f"{base}/c/{row['id']}/shot.jpg" if row.get("screenshot") else None,
+        "opened": res.get("opened"), "note": note, "checked_at": row.get("created"),
+        "screenshot_url": f"{base}/c/{row['id']}/shot.jpg" if shot and not blank_shot and not bot_wall else None,
         "report_url": f"{base}/c/{row['id']}",
         "isolated_vm": res.get("isolated_vm"),
         "sandbox_session": res.get("sandbox_session"), "timings": res.get("timings"),
@@ -158,8 +195,25 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         d = display_url(hop.get("url", ""), keep_path=False)
         if d and (not chain or chain[-1]["domain"] != d):
             chain.append({"domain": d, "status": hop.get("status")})
+    good = []
+    if v == rules.SAFE:
+        ob = rules.official_brand(final_host)
+        if ob:
+            good.append(f"this is the official {ob} website")
+        elif final_reg in rules.KNOWN_GOOD:
+            good.append("a well-known website")
+        if age is not None and age >= 365:
+            yrs = age // 365
+            good.append(f"the website has existed for {yrs} year{'s' if yrs != 1 else ''}")
+        if opened and not any(f.key in ("sensitive", "sensitive_msg") for f in a.findings):
+            good.append("the page doesn't ask for OTP, card, PIN or Aadhaar")
+        if not listed:
+            good.append("not on known phishing lists")
+        if final_url.lower().startswith("https://"):
+            good.append("uses a secure (https) connection")
     secs = round(time.perf_counter() - started, 1)
     result = {
+        "good": good,
         "reasons": [f.reason for f in sorted(a.findings, key=lambda f: -f.points)],
         "chain": chain, "real_site": a.official or None, "title": (probe or {}).get("title"),
         "seconds": secs, "opened": opened, "note": note, "age_days": age,

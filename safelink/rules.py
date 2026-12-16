@@ -116,6 +116,15 @@ def official_site(brand: str) -> str:
     return next((d for d in doms if "." in d), doms[0])
 
 
+def official_brand(host: str) -> str | None:
+    """The brand whose official site this is, if any."""
+    host = (host or "").lower()
+    for brand, (_, doms) in BRANDS.items():
+        if any(host == d or host.endswith("." + d) for d in doms):
+            return brand
+    return None
+
+
 def is_official(host: str) -> bool:
     host = host.lower()
     return any(host == d or host.endswith("." + d) for d in OFFICIAL)

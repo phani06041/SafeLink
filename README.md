@@ -9,7 +9,7 @@
 - **Sample report:** https://safelink-bar6.onrender.com/c/1011 (a real fake-Amazon phishing page, opened and screenshotted inside a Luxor sandbox)
 - **Luxor execution proof:** https://safelink-bar6.onrender.com/api/luxor/selftest (sandbox session IDs, timings, snapshot build steps) and the screenshot it took: https://safelink-bar6.onrender.com/api/luxor/selftest.jpg
 
-Try sending: `Is this link safe? https://aramex.track-qp.com` or a fake bank SMS. Answers come back in about 5 to 7 seconds.
+Try sending: `Is this link safe? https://aramex.track-qp.com` or a fake bank SMS. Answers usually come back in 6 to 12 seconds.
 
 Merry Shipmas entry: Fetch.ai agent (ASI:One) + Luxor Agent Cloud + Shelled.
 
