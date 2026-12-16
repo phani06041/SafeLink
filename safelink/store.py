@@ -175,6 +175,20 @@ def record_visit(visitor: str, page: str) -> None:
         _sync()
 
 
+def count_repeat(verdict: str | None) -> None:
+    """A link checked again within the cache window reuses the earlier answer, but it is still a check
+    someone ran, so count it (and count it as a scam caught when the answer was a warning)."""
+    keys = ["repeat_checks"] + (["repeat_scams"] if verdict in ("SCAM", "SUSPICIOUS") else [])
+    with _lock:
+        con = connect()
+        for k in keys:
+            con.execute("INSERT INTO kv (k, v, updated) VALUES (?, '1', ?) "
+                        "ON CONFLICT (k) DO UPDATE SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT), updated = excluded.updated",
+                        (k, time.time()))
+        con.commit()
+        _sync()
+
+
 def counters() -> dict:
     day = time.strftime("%Y-%m-%d", time.gmtime())
     with _lock:
@@ -183,8 +197,10 @@ def counters() -> dict:
         t = con.execute("SELECT COUNT(DISTINCT visitor) FROM visits WHERE day = ?", (day,)).fetchone()
         c = con.execute("SELECT COUNT(*), SUM(CASE WHEN verdict IN ('SCAM','SUSPICIOUS') THEN 1 ELSE 0 END) "
                         "FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'").fetchone()
+        rep = dict(con.execute("SELECT k, v FROM kv WHERE k IN ('repeat_checks', 'repeat_scams')").fetchall())
     return {"visitors": int(v[0] or 0), "page_views": int(v[1] or 0), "visitors_today": int(t[0] or 0),
-            "links_checked": int(c[0] or 0), "scams_caught": int(c[1] or 0)}
+            "links_checked": int(c[0] or 0) + int(rep.get("repeat_checks") or 0),
+            "scams_caught": int(c[1] or 0) + int(rep.get("repeat_scams") or 0)}
 
 
 def powerup_counts() -> dict:

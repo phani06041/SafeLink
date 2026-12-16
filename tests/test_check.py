@@ -177,3 +177,13 @@ def test_summary_and_good_signs():
     assert "OTP" in summary("SCAM", None, ["asks for OTP + card number"], [])
     assert summary("NO RED FLAGS", None, [], ["this is the official Flipkart website"]).startswith("This looks like the real Flipkart website")
     assert "bot check" in summary("SUSPICIOUS", None, [], [], bot_wall=True)
+
+
+def test_repeat_checks_are_counted():
+    from safelink import store
+    before = store.counters()
+    store.count_repeat("SCAM")
+    store.count_repeat("NO RED FLAGS")
+    after = store.counters()
+    assert after["links_checked"] == before["links_checked"] + 2
+    assert after["scams_caught"] == before["scams_caught"] + 1

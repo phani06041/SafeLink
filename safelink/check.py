@@ -145,6 +145,8 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
     if cached and "good" not in (cached.get("result") or {}):
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
     if cached:
+        if channel != "smoke":
+            store.count_repeat(cached.get("verdict"))
         view = _public(cached)
         view["cached"] = True
         view["kind"] = "link"
