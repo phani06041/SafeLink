@@ -1,10 +1,10 @@
 name: Keep SafeLink awake
 
 # Render's free plan sleeps after 15 idle minutes, and the first visitor then waits ~30 s on a blank page.
-# A light health ping every 10 minutes keeps it awake for testers and judges.
+# A light health ping every 6 hours (changed from 10 min to save free Render hours).
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "0 */6 * * *"
   workflow_dispatch:
 
 jobs:
