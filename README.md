@@ -6,7 +6,8 @@
 - **Website:** https://safelink-bar6.onrender.com (paste a link or a whole SMS)
 - **Chat with the agent on ASI:One:** https://asi1.ai/ai/agent1qv7wk4493874wk87qzw4ep5thwf63jn3324tqyzyym99t389vdg66kjfkfq (handle `@safelink`)
 - **Family Scam Radar** (companion dashboard built with Shelled): https://safelink-bar6.onrender.com/radar/
-- **Sample report:** https://safelink-bar6.onrender.com/c/1008 (a real phishing page, opened in a Luxor sandbox)
+- **Sample report:** https://safelink-bar6.onrender.com/c/1011 (a real fake-Amazon phishing page, opened and screenshotted inside a Luxor sandbox)
+- **Luxor execution proof:** https://safelink-bar6.onrender.com/api/luxor/selftest (sandbox session IDs, timings, snapshot build steps) and the screenshot it took: https://safelink-bar6.onrender.com/api/luxor/selftest.jpg
 
 Try sending: `Is this link safe? https://aramex.track-qp.com` or a fake bank SMS. Answers come back in about 5 to 7 seconds.
 

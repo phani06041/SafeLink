@@ -65,18 +65,19 @@ with sync_playwright() as p:
     # Give the page time to paint before the screenshot: wait for 'load', then until it shows text or images.
     deadline = t0 + budget_ms / 1000.0
     try:
-        page.wait_for_load_state("load", timeout=max(500, int((deadline - time.time() - 1.5) * 1000)))
+        page.wait_for_load_state("load", timeout=max(300, min(2000, int((deadline - time.time() - 1.5) * 1000))))
     except Exception:
         pass
     painted = "() => !!document.body && (document.body.innerText.trim().length > 20 || document.images.length > 0)"
-    while time.time() < deadline - 1.2:
+    paint_until = min(deadline - 1.2, time.time() + 1.5)
+    while time.time() < paint_until:
         try:
             if page.evaluate(painted):
                 break
         except Exception:
             pass
         page.wait_for_timeout(300)
-    page.wait_for_timeout(700)
+    page.wait_for_timeout(500)
     try:
         out["final_url"] = page.url
         out["title"] = page.title()[:200]
