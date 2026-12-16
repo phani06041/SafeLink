@@ -196,7 +196,8 @@ def powerup_counts() -> dict:
                         "FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'").fetchone()
         last = con.execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND screenshot IS NOT NULL "
                            "AND verdict IN ('SCAM','SUSPICIOUS') AND result LIKE '%\"isolated_vm\": true%' "
-                           "ORDER BY id DESC LIMIT 1").fetchone()
+                           "AND COALESCE(channel, '') != 'smoke' "
+                           "ORDER BY (brand IS NOT NULL) DESC, id DESC LIMIT 1").fetchone()
     return {"agent_checks": int(r[0] or 0), "luxor_checks": int(r[1] or 0), "last_luxor": _row(last)}
 
 
