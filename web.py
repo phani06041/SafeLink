@@ -30,6 +30,9 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")),
           name="static")
+# Family Scam Radar: the companion dashboard built with Shelled (source in dashboard/, built into static/radar).
+app.mount("/radar", StaticFiles(directory=os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "radar"),
+                                html=True), name="radar")
 
 
 @app.get("/api/health")
@@ -381,7 +384,7 @@ def _shell(title: str, body: str, og_image: str | None = None) -> str:
 <link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="#070b18">
 <meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}</style></head>
 <body><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
-<div class="navlinks"><a href="https://asi1.ai/ai/safelink">ASI:One</a><a href="https://github.com/phani06041/SafeLink">Code</a></div></nav>
+<div class="navlinks"><a href="/radar/">Family Radar</a><a href="https://asi1.ai/ai/safelink">ASI:One</a><a href="https://github.com/phani06041/SafeLink">Code</a></div></nav>
 {body}
 <footer>Built for Merry Shipmas 2026 · Visitor counts use a salted hash, never your IP.</footer></div></body></html>"""
 
