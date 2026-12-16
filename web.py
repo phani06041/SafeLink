@@ -169,7 +169,11 @@ def api_check_get(check_id: int):
 @app.get("/api/checks")
 def api_checks(limit: int = 20, verdict: str | None = None):
     vs = tuple(v.strip().upper() for v in verdict.split(",")) if verdict else None
-    return {"checks": [check.public_view(r) for r in store.list_checks(min(max(limit, 1), 50), verdicts=vs)]}
+    rows = store.list_checks(min(max(limit, 1), 50) + 10, verdicts=vs)
+    if vs and set(vs) <= {"SCAM", "SUSPICIOUS"}:
+        # v6: drop old false alarms on well-known sites (e.g. wikipedia.org) from the public scam list
+        rows = [r for r in rows if not rules.trusted(r.get("final_display") or r.get("display") or "")]
+    return {"checks": [check.public_view(r) for r in rows[:min(max(limit, 1), 50)]]}
 
 
 @app.get("/api/stats")
