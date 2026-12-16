@@ -146,7 +146,10 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
     if cached:
         if channel != "smoke":
-            store.count_repeat(cached.get("verdict"), cached.get("id"))
+            # every check gets its own report (new SL number and time); the verdict and screenshot are reused
+            cached = store.get_check(store.clone_check(cached, reporter, channel)) or cached
+            if created is not None:
+                created["id"] = cached["id"]
         view = _public(cached)
         view["cached"] = True
         view["kind"] = "link"

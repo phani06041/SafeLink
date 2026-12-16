@@ -213,3 +213,16 @@ def test_feed_moves_repeats_up_and_has_one_row_per_site():
     sites = [r["display"].split("/")[0] for r in rows]
     assert sites.count("dup-site.example") == 1
     assert rows[0]["id"] == a
+
+
+def test_repeat_gets_its_own_report():
+    from safelink import store
+    a = store.new_check("h-clone", "clone-site.example", "r1", "web")
+    store.finish_check(a, verdict="SCAM", score=70, final_display=None, brand="SBI",
+                       result={"good": [], "signals": [], "reasons": ["x"]}, screenshot="abc")
+    b = store.clone_check(store.get_check(a), "r2", "web")
+    c = store.clone_check(store.get_check(b), "r3", "fetch")
+    rb, rc = store.get_check(b), store.get_check(c)
+    assert len({a, b, c}) == 3
+    assert rb["verdict"] == "SCAM" and rb["screenshot"] == "abc" and rb["result"]["repeat_of"] == a
+    assert rc["result"]["repeat_of"] == a and rc["result"]["note"].count("reuses") == 1

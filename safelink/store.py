@@ -123,6 +123,25 @@ def finish_check(check_id: int, *, verdict: str, score: int, final_display: str,
         _sync()
 
 
+def clone_check(src: dict, reporter: str, channel: str) -> int:
+    """A repeat of a recent check: a new row (new id and time) with the earlier verdict and screenshot."""
+    res = dict(src.get("result") or {})
+    orig = res.get("repeat_of") or src["id"]
+    res["repeat_of"] = orig
+    msg = f"Same link was checked recently (SL-{orig}), so this report reuses that result."
+    res["note"] = msg if not res.get("note") or "reuses that result" in res["note"] else f"{res['note']} {msg}"
+    with _lock:
+        con = connect()
+        new_id = con.execute(
+            "INSERT INTO checks (created, url_hash, reporter, channel, status, verdict, score, display, final_display, "
+            "brand, result, screenshot) VALUES (?, ?, ?, ?, 'done', ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+            (time.time(), src["url_hash"], reporter, channel, src.get("verdict"), src.get("score"), src.get("display"),
+             src.get("final_display"), src.get("brand"), json.dumps(res), src.get("screenshot"))).fetchone()[0]
+        con.commit()
+        _sync()
+    return int(new_id)
+
+
 def get_check(check_id: int) -> dict | None:
     with _lock:
         r = connect().execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE id = ?", (check_id,)).fetchone()
