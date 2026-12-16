@@ -187,3 +187,12 @@ def test_repeat_checks_are_counted():
     after = store.counters()
     assert after["links_checked"] == before["links_checked"] + 2
     assert after["scams_caught"] == before["scams_caught"] + 1
+
+
+def test_signals_show_points_area_and_tip():
+    from safelink import rules
+    a = rules.score_text_only("Your SBI account is blocked today. Share OTP now to avoid suspension")
+    sig = rules.signals(a)
+    assert sig and sig[0]["points"] >= sig[-1]["points"]
+    assert all(x["area"] and x["tip"] for x in sig)
+    assert sum(x["points"] for x in sig) == a.score

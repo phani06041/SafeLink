@@ -79,7 +79,7 @@ def _public(row: dict) -> dict:
         "good": res.get("good") or [], "bot_wall": bot_wall,
         "id": row["id"], "ref": f"SL-{row['id']}", "status": row["status"], "verdict": row.get("verdict"),
         "score": row.get("score"), "domain": row.get("display"), "final_domain": row.get("final_display"),
-        "brand": row.get("brand"), "reasons": res.get("reasons", []), "chain": res.get("chain", []),
+        "brand": row.get("brand"), "reasons": res.get("reasons", []), "signals": res.get("signals") or [], "chain": res.get("chain", []),
         "real_site": res.get("real_site"), "title": res.get("title"), "seconds": res.get("seconds"),
         "opened": res.get("opened"), "note": note, "checked_at": row.get("created"),
         "screenshot_url": f"{base}/c/{row['id']}/shot.jpg" if shot and not blank_shot and not bot_wall else None,
@@ -98,7 +98,7 @@ def text_only(text: str) -> dict:
     a = rules.score_text_only(text)
     v = rules.SCAM if a.score >= 50 else rules.SUSPICIOUS if a.score >= 25 else rules.SAFE
     return {"kind": "text", "verdict": v, "score": a.score, "reasons": [f.reason for f in a.findings],
-            "brand": a.brand}
+            "signals": rules.signals(a), "brand": a.brand}
 
 
 async def _probe(url: str, budget_s: float) -> dict | None:
@@ -142,7 +142,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
 
     h = url_hash(url)
     cached = store.recent_for_hash(h, CACHE_S)
-    if cached and "good" not in (cached.get("result") or {}):
+    if cached and not {"good", "signals"} <= set(cached.get("result") or {}):
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
     if cached:
         if channel != "smoke":
@@ -219,6 +219,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
     result = {
         "good": good,
         "reasons": [f.reason for f in sorted(a.findings, key=lambda f: -f.points)],
+        "signals": rules.signals(a),
         "chain": chain, "real_site": a.official or None, "title": (probe or {}).get("title"),
         "seconds": secs, "opened": opened, "note": note, "age_days": age,
         "isolated_vm": bool(probe and probe.get("session_id")),

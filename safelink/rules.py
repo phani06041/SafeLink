@@ -98,6 +98,36 @@ class Assessment:
         return sum(f.points for f in self.findings)
 
 
+# Where each signal comes from, and what to look for next time.
+SIGNAL_INFO = {
+    "lookalike": ("Link address", "Read the address right to left: the real brand name sits just before .com / .in, not in front of a dash."),
+    "tld": ("Link address", "Banks and big shops use their own .com or .in address, not cheap endings like .top or .xyz."),
+    "freehost": ("Link address", "A brand page on a free site builder (blogspot, gitbook, weebly) is never the real company."),
+    "young": ("Link address", "Real brand sites are years old. A site made last month that asks you to log in is a red flag."),
+    "redirects": ("Link address", "A link that bounces through several sites is trying to hide where it really goes."),
+    "nohttps": ("Link address", "Never type details into a page without the padlock (https)."),
+    "sensitive": ("The page", "No real bank or courier asks for OTP, card, PIN or Aadhaar on a page you reached from a message."),
+    "apk": ("The page", "Only install apps from the Play Store or App Store, never from a link in a message."),
+    "download": ("The page", "Don't open files that download by themselves from a message link."),
+    "urgency": ("Message wording", "Pressure words like 'blocked today' or 'pay now' are there to stop you thinking. Slow down."),
+    "sensitive_msg": ("Message wording", "A message asking for OTP, PIN or card details is always a scam."),
+    "secret": ("Message wording", "Nobody real ever needs your OTP, PIN or password. Not even the bank."),
+    "apk_text": ("Message wording", "A message telling you to install an app is a common way to take over phones."),
+    "phone": ("Sender / contact", "Banks text from short sender IDs (like AX-SBIINB), not 10-digit mobile numbers or WhatsApp."),
+    "brand": ("Message wording", "Scams name a big brand to look trustworthy. Check on the brand's own app instead."),
+}
+SENDER_TIP = "Check who sent it: real banks and couriers text from short sender IDs (like AX-SBIINB), not a personal mobile number."
+
+
+def signals(a: "Assessment") -> list[dict]:
+    """Each signal with its points, where it came from and a tip, biggest first."""
+    out = []
+    for f in sorted(a.findings, key=lambda f: -f.points):
+        area, tip = SIGNAL_INFO.get(f.key, ("Other", ""))
+        out.append({"points": f.points, "reason": f.reason, "area": area, "tip": tip, "key": f.key})
+    return out
+
+
 def _lev(a: str, b: str) -> int:
     if abs(len(a) - len(b)) > 2:
         return 3

@@ -40,7 +40,10 @@ def link_card(r: dict) -> str:
     if r.get("screenshot_url"):
         parts.append(f"![screenshot of the page]({r['screenshot_url']})")
     reasons = r.get("reasons") or []
-    if reasons:
+    sig = r.get("signals") or []
+    if sig:
+        parts.append(_why(sig, r.get("score")))
+    elif reasons:
         parts.append("**Why:** " + " · ".join(reasons))
     elif v == rules.SAFE:
         parts.append("**Why:** no red flags found (no fake brand, no request for OTP, card or PIN).")
@@ -65,13 +68,24 @@ def link_card(r: dict) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+def _why(sig: list[dict], score) -> str:
+    total = score if score is not None else sum(x["points"] for x in sig)
+    lines = [f"**Why (risk score {min(100, int(total))}/100):**"]
+    lines += [f"- **+{x['points']}** {x['area']}: {x['reason']}" for x in sig]
+    tips = [x["tip"] for x in sig if x.get("tip")][:2]
+    if tips:
+        lines.append("\n**Next time, look for:** " + " ".join(tips))
+    return "\n".join(lines)
+
+
 def text_card(r: dict) -> str:
     v = r["verdict"]
     if v == rules.SAFE:
         return ("🛡️ **SafeLink**\n\nI didn't see a link in that message, and the text has no obvious scam signs.\n\n"
                 "If there is a link, send it to me and I'll open it safely for you.")
     head = f"{ICON[v]} **{'LOOKS LIKE A SCAM' if v == rules.SCAM else 'SUSPICIOUS'}** (message text, no link found)"
-    return "\n\n".join([head, "**Why:** " + " · ".join(r["reasons"]), ADVICE[v],
+    why = _why(r["signals"], r.get("score")) if r.get("signals") else "**Why:** " + " · ".join(r["reasons"])
+    return "\n\n".join([head, why, ADVICE[v],
                         "If the message has a link, send it to me and I'll open it safely."])
 
 

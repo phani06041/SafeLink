@@ -259,6 +259,17 @@ def check_shot(check_id: int):
                     headers={"Cache-Control": "public, max-age=86400"})
 
 
+def _tips_html(sig: list) -> str:
+    """'What to look for next time': tips for the signals found, plus the sender check."""
+    if not sig:
+        return ""
+    from safelink.rules import SENDER_TIP
+    tips = list(dict.fromkeys(x["tip"] for x in sig if x.get("tip")))[:3]
+    if not any(x.get("key") == "phone" for x in sig):
+        tips.append(SENDER_TIP)
+    return '<div class="tips"><h3>Next time, look for</h3><ul>' + "".join(f"<li>{_esc(t)}</li>" for t in tips) + "</ul></div>"
+
+
 def _esc(s) -> str:
     import html
 
@@ -293,8 +304,13 @@ def check_page(check_id: int, request: Request):
     v = r["verdict"] or "COULDN'T OPEN"
     cls, icon, tag = VERDICT_STYLE.get(v, ("unk", "❔", ""))
     score = max(0, min(100, int(r.get("score") or 0)))
-    reasons = "".join(f'<li><span class="dot"></span>{_esc(x)}</li>' for x in r["reasons"]) \
-        or '<li><span class="dot ok"></span>No red flags found.</li>'
+    sig = r.get("signals") or []
+    if sig:
+        reasons = "".join(f'<li><span class="pts">+{x["points"]}</span><span><span class="area">{_esc(x["area"])}</span>'
+                          f'{_esc(x["reason"])}</span></li>' for x in sig)
+    else:
+        reasons = "".join(f'<li><span class="dot"></span>{_esc(x)}</li>' for x in r["reasons"]) \
+            or '<li><span class="dot ok"></span>No red flags found.</li>'
     hops = r["chain"] or []
     chain = "".join(f'<span class="hop">{_esc(c["domain"])}</span>' for c in hops)
     how = ("opened in an isolated Luxor cloud browser" if r["isolated_vm"]
@@ -330,7 +346,7 @@ def check_page(check_id: int, request: Request):
 </section>
 <div class="grid2">
   <section class="card">
-    <h2>Why</h2><ul class="reasons">{reasons}</ul>
+    <h2>Why</h2><ul class="reasons">{reasons}</ul>{_tips_html(sig)}
     {('<h3>Good signs</h3><ul class="goods">' + ''.join('<li>' + _esc(g) + '</li>' for g in r.get('good') or []) + '</ul>') if r.get('good') else ''}
     {('<p class="real">✔ Real site: <b>' + _esc(r['real_site']) + '</b></p>') if r['real_site'] else ''}
     {('<h3>Where the link goes</h3><div class="chain">' + chain + '</div>') if len(hops) > 1 else ''}
@@ -483,7 +499,7 @@ background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.07) 0)}
 .stats3 b{display:block;font-family:var(--serif);font-weight:400;font-size:clamp(1.3rem,4vw,1.9rem);white-space:nowrap}.stats3 span{color:var(--mute);font-size:.82rem}
 .grid2{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}.grid2 .card{margin:0}
 .reasons{list-style:none;padding:0;margin:0}.reasons li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
-.reasons li:last-child{border:0}.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--scam);margin-top:9px}.dot.ok{background:var(--ok)}
+.reasons li:last-child{border:0}.pts{flex:none;min-width:44px;text-align:center;font-weight:700;font-size:.85rem;padding:2px 8px;border-radius:99px;background:rgba(239,68,68,.15);color:var(--scam);margin-top:2px}.area{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-bottom:2px}.tips{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:12px}.tips h3{margin:0 0 8px;font-size:1rem}.tips ul{margin:0;padding-left:18px}.tips li{margin:4px 0}.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--scam);margin-top:9px}.dot.ok{background:var(--ok)}
 .real{background:rgba(61,187,126,.08);border:1px solid rgba(61,187,126,.3);padding:10px 14px;border-radius:12px}
 .chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hop{padding:5px 10px;border-radius:8px;background:rgba(255,255,255,.06);font-size:.88rem}
 .hop+.hop:before{content:"→ ";color:var(--mute)}
@@ -608,6 +624,7 @@ HOME = r"""
 const $=s=>document.querySelector(s),out=$('#out');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rel=u=>String(u||'').replace(/^https?:\/\/[^/]+/,'');
+const SENDER_TIP="Check who sent it: real banks and couriers text from short sender IDs (like AX-SBIINB), not a personal mobile number.";
 const CLS={SCAM:'scam',SUSPICIOUS:'sus','NO RED FLAGS':'ok'},ICON={SCAM:'🚨',SUSPICIOUS:'⚠️','NO RED FLAGS':'✅'};
 function countUp(el,to){const from=+el.dataset.v||0;if(from===to){el.textContent=to.toLocaleString('en-IN');return}
   const t0=performance.now(),d=1100;el.dataset.v=to;
@@ -636,14 +653,19 @@ function startProgress(){const t0=performance.now();
 function show(r){
   clearInterval(ptimer);const bt=$('#f button');if(bt)bt.textContent='Check it';
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
-  const reasons=(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
+  const sig=r.signals||[];
+  const reasons=sig.length?sig.map(x=>'<li><span class="pts">+'+x.points+'</span><span><span class="area">'+esc(x.area)+'</span>'+esc(x.reason)+'</span></li>').join('')
+    :(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
+  const tl=[...new Set(sig.map(x=>x.tip).filter(Boolean))].slice(0,3);
+  if(sig.length&&!sig.some(x=>x.key==='phone'))tl.push(SENDER_TIP);
+  const tips=tl.length?'<div class="tips"><h3>Next time, look for</h3><ul>'+tl.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
-   <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>
+   <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}
    <p class="muted small">No link found, so only the words were checked.</p></div>`;return}
   out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <p class="sumline">${esc(r.summary||'')}</p>
    <h2 class="domain" style="font-size:2rem">${esc(r.domain)}${r.final_domain&&r.final_domain!==r.domain?' <span class="muted" style="font-size:1.1rem">→ '+esc(r.final_domain)+'</span>':''}</h2>
-   <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>
+   <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>${tips}
    ${(r.good||[]).length?'<h3>Good signs</h3><ul class="goods">'+r.good.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':''}
    ${r.note?'<p class="muted small">'+esc(r.note)+'</p>':''}
    ${r.real_site?'<p class="real">✔ Real site: <b>'+esc(r.real_site)+'</b></p>':''}
