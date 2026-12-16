@@ -81,7 +81,7 @@ def _public(row: dict) -> dict:
         "score": row.get("score"), "domain": row.get("display"), "final_domain": row.get("final_display"),
         "brand": row.get("brand"), "reasons": res.get("reasons", []), "signals": res.get("signals") or [], "chain": res.get("chain", []),
         "real_site": res.get("real_site"), "title": res.get("title"), "seconds": res.get("seconds"),
-        "opened": res.get("opened"), "note": note, "checked_at": row.get("created"),
+        "opened": res.get("opened"), "note": note, "checked_at": row.get("created"), "last_checked_at": row.get("last_seen") or row.get("created"),
         "screenshot_url": f"{base}/c/{row['id']}/shot.jpg" if shot and not blank_shot and not bot_wall else None,
         "report_url": f"{base}/c/{row['id']}",
         "isolated_vm": res.get("isolated_vm"),
@@ -146,7 +146,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
     if cached:
         if channel != "smoke":
-            store.count_repeat(cached.get("verdict"))
+            store.count_repeat(cached.get("verdict"), cached.get("id"))
         view = _public(cached)
         view["cached"] = True
         view["kind"] = "link"

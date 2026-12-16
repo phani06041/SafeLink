@@ -687,9 +687,10 @@ async function go(u){
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
 document.querySelectorAll('.samples button').forEach(b=>b.onclick=()=>{const u=$('#u');u.value=b.dataset.u;u.focus();u.setSelectionRange(u.value.length,u.value.length);$('#f').classList.add('ready');setTimeout(()=>$('#f').classList.remove('ready'),1200)});
+function ago(t){if(!t)return'';const d=Math.max(0,Date.now()/1000-t);return d<60?'just now':d<3600?Math.floor(d/60)+' min ago':d<86400?Math.floor(d/3600)+' h ago':Math.floor(d/86400)+' d ago'}
 function loadRecent(){fetch('/api/checks?limit=6&verdict=SCAM,SUSPICIOUS').then(r=>r.json()).then(d=>{
   $('#recent').innerHTML=d.checks.length?d.checks.map(c=>`<div class="row"><span class="mini ${CLS[c.verdict]||'unk'}">${esc(c.verdict)}</span>
-   <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span>${c.isolated_vm?'<span class="muted small">Luxor VM</span>':''}<a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}
+   <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span><span class="muted small">${esc(ago(c.last_checked_at))}${c.isolated_vm?' · Luxor VM':''}</span><a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}
 let slides=[],si=0,st=null;
 function loadShowcase(){fetch('/api/showcase').then(r=>r.json()).then(d=>{slides=d.checks||[];if(!slides.length)return;
   $('#showcase').innerHTML=`<div class="eyebrow" style="text-align:center;margin-bottom:12px">Real pages our Luxor VM opened</div><figure class="phone">${slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="real screenshot from a Luxor VM" class="${i?'':'on'}">`).join('')}</figure>

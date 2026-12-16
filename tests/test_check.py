@@ -196,3 +196,20 @@ def test_signals_show_points_area_and_tip():
     assert sig and sig[0]["points"] >= sig[-1]["points"]
     assert all(x["area"] and x["tip"] for x in sig)
     assert sum(x["points"] for x in sig) == a.score
+
+
+def test_feed_moves_repeats_up_and_has_one_row_per_site():
+    import time
+    from safelink import store
+    a = store.new_check("h-feed-a", "dup-site.example/a", "r1", "web")
+    store.finish_check(a, verdict="SCAM", score=80, final_display=None, brand=None, result={"good": [], "signals": []}, screenshot=None)
+    b = store.new_check("h-feed-b", "dup-site.example/b", "r1", "web")
+    store.finish_check(b, verdict="SCAM", score=80, final_display=None, brand=None, result={"good": [], "signals": []}, screenshot=None)
+    c = store.new_check("h-feed-c", "other-site.example", "r1", "web")
+    store.finish_check(c, verdict="SCAM", score=80, final_display=None, brand=None, result={"good": [], "signals": []}, screenshot=None)
+    time.sleep(0.01)
+    store.count_repeat("SCAM", a)
+    rows = store.list_checks(10, verdicts=("SCAM",))
+    sites = [r["display"].split("/")[0] for r in rows]
+    assert sites.count("dup-site.example") == 1
+    assert rows[0]["id"] == a

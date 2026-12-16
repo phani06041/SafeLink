@@ -52,6 +52,10 @@ def connect():
             reporter TEXT, channel TEXT, status TEXT NOT NULL, verdict TEXT, score INTEGER,
             display TEXT, final_display TEXT, brand TEXT, result TEXT, screenshot TEXT)""")
         _con.execute("CREATE INDEX IF NOT EXISTS checks_hash ON checks (url_hash, created)")
+        try:  # when someone last checked this link (repeats reuse the row)
+            _con.execute("ALTER TABLE checks ADD COLUMN last_seen REAL")
+        except Exception:
+            pass
         _con.execute("""CREATE TABLE IF NOT EXISTS visits (
             day TEXT NOT NULL, visitor TEXT NOT NULL, page TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 1,
             PRIMARY KEY (day, visitor, page))""")
@@ -86,7 +90,7 @@ def put(key: str, value) -> None:
 
 
 _COLS = ("id", "created", "url_hash", "reporter", "channel", "status", "verdict", "score", "display",
-         "final_display", "brand", "result", "screenshot")
+         "final_display", "brand", "result", "screenshot", "last_seen")
 
 
 def _row(r) -> dict | None:
@@ -132,17 +136,27 @@ def recent_for_hash(url_hash: str, max_age_s: float) -> dict | None:
     return _row(r)
 
 
-def list_checks(limit: int = 20, verdicts: tuple[str, ...] | None = None) -> list[dict]:
+def list_checks(limit: int = 20, verdicts: tuple[str, ...] | None = None, unique: bool = True) -> list[dict]:
+    """Newest first by when the link was last checked (repeats move it up). unique: one row per site."""
     q = f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND COALESCE(channel, '') != 'smoke'"
     args: list = []
     if verdicts:
         q += f" AND verdict IN ({', '.join('?' * len(verdicts))})"
         args += list(verdicts)
-    q += " ORDER BY id DESC LIMIT ?"
-    args.append(limit)
+    q += " ORDER BY COALESCE(last_seen, created) DESC, id DESC LIMIT ?"
+    args.append(limit * 5 if unique else limit)
     with _lock:
-        rows = connect().execute(q, args).fetchall()
-    return [_row(r) for r in rows]
+        rows = [_row(r) for r in connect().execute(q, args).fetchall()]
+    if unique:
+        seen, out = set(), []
+        for r in rows:
+            site = (r.get("display") or "").split("/")[0].lower().removeprefix("www.")
+            if site in seen:
+                continue
+            seen.add(site)
+            out.append(r)
+        rows = out[:limit]
+    return rows
 
 
 def count_recent(reporter: str, window_s: float) -> int:
@@ -175,7 +189,7 @@ def record_visit(visitor: str, page: str) -> None:
         _sync()
 
 
-def count_repeat(verdict: str | None) -> None:
+def count_repeat(verdict: str | None, check_id: int | None = None) -> None:
     """A link checked again within the cache window reuses the earlier answer, but it is still a check
     someone ran, so count it (and count it as a scam caught when the answer was a warning)."""
     keys = ["repeat_checks"] + (["repeat_scams"] if verdict in ("SCAM", "SUSPICIOUS") else [])
@@ -185,6 +199,8 @@ def count_repeat(verdict: str | None) -> None:
             con.execute("INSERT INTO kv (k, v, updated) VALUES (?, '1', ?) "
                         "ON CONFLICT (k) DO UPDATE SET v = CAST(CAST(v AS INTEGER) + 1 AS TEXT), updated = excluded.updated",
                         (k, time.time()))
+        if check_id is not None:
+            con.execute("UPDATE checks SET last_seen = ? WHERE id = ?", (time.time(), check_id))
         con.commit()
         _sync()
 
