@@ -263,6 +263,12 @@ def check_shot(check_id: int):
                     headers={"Cache-Control": "public, max-age=86400"})
 
 
+REPORT_BLOCK_HTML = '''<div class="rblock"><h3>Report and block it</h3><ol>
+ <li><b>Block the sender</b> and delete the message. Don't reply, not even "STOP".</li>
+ <li><b>Report it to the government:</b> <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Sanchar Saathi → Chakshu</a> (takes 2 minutes, helps get the number cut off).</li>
+ <li><b>Lost money or shared an OTP?</b> Call <a href="tel:1930">1930</a> right away, then report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. The first hour matters most.</li></ol></div>'''
+
+
 def _tips_html(sig: list) -> str:
     """'What to look for next time': tips for the signals found, plus the sender check."""
     if not sig:
@@ -350,7 +356,7 @@ def check_page(check_id: int, request: Request):
 </section>
 <div class="grid2">
   <section class="card">
-    <h2>Why</h2><ul class="reasons">{reasons}</ul>{_tips_html(sig)}
+    <h2>Why</h2><ul class="reasons">{reasons}</ul>{_tips_html(sig)}{REPORT_BLOCK_HTML if r.get('verdict') in ('SCAM', 'SUSPICIOUS') else ''}
     {('<h3>Good signs</h3><ul class="goods">' + ''.join('<li>' + _esc(g) + '</li>' for g in r.get('good') or []) + '</ul>') if r.get('good') else ''}
     {('<p class="real">✔ Real site: <b>' + _esc(r['real_site']) + '</b></p>') if r['real_site'] else ''}
     {('<h3>Where the link goes</h3><div class="chain">' + chain + '</div>') if len(hops) > 1 else ''}
