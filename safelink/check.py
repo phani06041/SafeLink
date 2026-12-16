@@ -48,6 +48,8 @@ def _public(row: dict) -> dict:
         "screenshot_url": f"{base}/c/{row['id']}/shot.jpg" if row.get("screenshot") else None,
         "report_url": f"{base}/c/{row['id']}",
         "isolated_vm": res.get("isolated_vm"),
+        "sandbox_session": res.get("sandbox_session"), "timings": res.get("timings"),
+        "channel": row.get("channel"),
     }
 
 
@@ -163,6 +165,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         "seconds": secs, "opened": opened, "note": note, "age_days": age,
         "isolated_vm": bool(probe and probe.get("session_id")),
         "timings": (probe or {}).get("timings"),
+        "sandbox_session": (probe or {}).get("session_id"),
     }
     store.finish_check(check_id, verdict=v, score=a.score, final_display=display_url(final_url, keep_path=False),
                        brand=a.brand, result=result, screenshot=(probe or {}).get("screenshot_b64"))

@@ -187,6 +187,19 @@ def counters() -> dict:
             "links_checked": int(c[0] or 0), "scams_caught": int(c[1] or 0)}
 
 
+def powerup_counts() -> dict:
+    """How many checks came through the Fetch.ai agent, and how many were opened in a Luxor VM."""
+    with _lock:
+        con = connect()
+        r = con.execute("SELECT SUM(CASE WHEN channel = 'fetch' THEN 1 ELSE 0 END), "
+                        "SUM(CASE WHEN result LIKE '%\"isolated_vm\": true%' THEN 1 ELSE 0 END) "
+                        "FROM checks WHERE status = 'done'").fetchone()
+        last = con.execute(f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND screenshot IS NOT NULL "
+                           "AND verdict IN ('SCAM','SUSPICIOUS') AND result LIKE '%\"isolated_vm\": true%' "
+                           "ORDER BY id DESC LIMIT 1").fetchone()
+    return {"agent_checks": int(r[0] or 0), "luxor_checks": int(r[1] or 0), "last_luxor": _row(last)}
+
+
 def page_views(page: str) -> int:
     with _lock:
         r = connect().execute("SELECT COALESCE(SUM(n), 0) FROM visits WHERE page = ?", (page,)).fetchone()
