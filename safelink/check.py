@@ -74,6 +74,9 @@ def _public(row: dict) -> dict:
                 "to hide from link checkers.")
     elif blank_shot and not note:
         note = "The page stayed blank in our browser (it may block automated visitors), so there's no screenshot."
+    if res.get("repeat_of") and "reuses that result" not in (note or ""):
+        note = f"{note} " if note else ""
+        note += f"Same link was checked recently (SL-{res['repeat_of']}), so this report reuses that result."
     return {
         "summary": summary(row.get("verdict"), row.get("brand"), res.get("reasons", []), res.get("good") or [], bot_wall),
         "good": res.get("good") or [], "bot_wall": bot_wall,
