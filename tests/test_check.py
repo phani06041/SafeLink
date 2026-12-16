@@ -113,7 +113,8 @@ def test_cache_reuses_recent_result(fake):
     first = run("https://cache-test-sbi-kyc.xyz/a")
     calls = fake["calls"]
     again = run("look: https://cache-test-sbi-kyc.xyz/a")
-    assert again["id"] == first["id"] and again.get("cached") and fake["calls"] == calls
+    assert again["id"] != first["id"] and again.get("cached") and fake["calls"] == calls  # own report, no new VM run
+    assert again["verdict"] == first["verdict"]
 
 
 def test_dead_domain_couldnt_open(fake):
