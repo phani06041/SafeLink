@@ -491,6 +491,9 @@ background:conic-gradient(var(--c) calc(var(--p)*1%),rgba(255,255,255,.07) 0)}
 .phone img,.phone iframe{width:100%;border-radius:26px;display:block}
 .vmline{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.vmline span{font-size:.74rem;border:1px solid var(--line2);border-radius:999px;padding:3px 10px;color:var(--mute)}
 .help.scam{border-color:rgba(229,72,77,.35)}.help ol{margin:0;padding-left:20px}.help li{margin:6px 0}
+.demo-frame{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#000;border:1px solid var(--line2);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.demo-frame iframe,.demo-frame video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+footer .credits{line-height:1.7}footer .credits a{color:var(--gold)}
 footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:var(--dim);font-size:.82rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
 @media (max-width:860px){.hero{grid-template-columns:1fr;gap:30px}.pu{grid-template-columns:1fr}.flow{grid-template-columns:1fr 1fr}
 .flow div:nth-child(2){border-right:0}.flow div{border-bottom:1px solid var(--line)}.navlinks a:not(.cta){display:none}}
@@ -513,7 +516,7 @@ def _shell(title: str, body: str, og_image: str | None = None) -> str:
 <div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/radar/">Family Radar</a>
 <a href="https://github.com/phani06041/SafeLink">Code</a><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
 {body}
-<footer><span>SafeLink · built for Merry Shipmas 2026 with Fetch.ai, Luxor and Shelled</span>
+<footer><span class="credits">Built for Merry Shipmas 2026 — Fetch.ai × Shelled AI × Luxor Agent Cloud.<br>Family Radar built with Shelled AI. Agent code: <a href="https://github.com/phani06041/SafeLink">github.com/phani06041/SafeLink</a> · Agent profile: <a href="{AGENTVERSE_PROFILE}">Agentverse</a></span>
 <span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div></body></html>"""
 
 
@@ -585,6 +588,8 @@ HOME = r"""
     <div><i>iv.</i><b>You get a verdict</b><span>SCAM, SUSPICIOUS or NO RED FLAGS, with reasons and a link to warn family.</span><span class="who">Shelled radar</span></div>
   </div>
 </section>
+
+<!--DEMO_VIDEO-->
 
 <section class="block" id="trust">
   <div class="sechead"><div><div class="eyebrow">Why you can trust it</div><h2>Open, private, and <em>honest</em> about limits</h2></div>
@@ -677,7 +682,31 @@ loadCounters();loadRecent();loadPowerups();loadShowcase();setInterval(()=>{loadC
 
 
 
+AGENTVERSE_PROFILE = ("https://agentverse.ai/agents/details/"
+                      "agent1qv7wk4493874wk87qzw4ep5thwf63jn3324tqyzyym99t389vdg66kjfkfq/profile")
+# Demo video: a YouTube link in DEMO_VIDEO_URL (or DEFAULT_DEMO_VIDEO) wins; otherwise the mp4 in static/demo/.
+DEFAULT_DEMO_VIDEO = ""
+
+
+def _youtube_id(url: str) -> str:
+    m = re.search(r"(?:youtu\.be/|[?&]v=|/(?:embed|shorts|live)/)([A-Za-z0-9_-]{11})", url or "")
+    return m.group(1) if m else ""
+
+
+def _demo_video() -> str:
+    vid = _youtube_id(os.environ.get("DEMO_VIDEO_URL", DEFAULT_DEMO_VIDEO))
+    player = (f'<iframe src="https://www.youtube-nocookie.com/embed/{vid}?rel=0" title="SafeLink demo video" loading="lazy" '
+              'allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>'
+              if vid else
+              '<video controls playsinline preload="none" poster="/static/demo/safelink-demo-poster.jpg">'
+              '<source src="/static/demo/safelink-demo.mp4" type="video/mp4"></video>')
+    return ('<section class="block" id="demo"><div class="sechead"><div><div class="eyebrow">Demo</div>'
+            '<h2>See it catch a <em>scam</em></h2></div>'
+            '<p>Real checks on the live site: a phishing link opened in a Luxor VM, the verdict, and the same answer on ASI:One.</p></div>'
+            f'<div class="demo-frame">{player}</div></section>')
+
+
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     _count_visit(request, "home")
-    return _shell("Check a suspicious link without opening it", HOME)
+    return _shell("Check a suspicious link without opening it", HOME.replace("<!--DEMO_VIDEO-->", _demo_video(), 1))
