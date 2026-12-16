@@ -393,7 +393,7 @@ section.block{padding:70px 0 10px;border-top:1px solid var(--line);margin-top:60
 box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 6px rgba(217,178,111,.05)}
 .box textarea{flex:1;resize:none;height:54px;background:transparent;border:0;color:var(--ink);font:inherit;font-size:1rem;padding:14px;outline:none}
 .box textarea::placeholder{color:var(--dim)}
-.box button{padding:0 24px;border-radius:11px;border:0;font-weight:700;font-size:.98rem;color:var(--bg);cursor:pointer;background:var(--gold)}
+.box button{padding:0 24px;min-width:160px;border-radius:11px;border:0;font-weight:700;font-size:.98rem;color:var(--bg);cursor:pointer;background:var(--gold)}
 .samples{display:flex;flex-wrap:wrap;gap:8px;color:var(--dim);font-size:.85rem;align-items:center}
 .samples button{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit}
 .samples button:hover{color:var(--ink);border-color:var(--gold)}
@@ -631,9 +631,10 @@ function startProgress(){const t0=performance.now();
    <p class="muted small">Usually 6 to 12 seconds. The page never runs on your device.</p></div>`;
   clearInterval(ptimer);ptimer=setInterval(()=>{const e=(performance.now()-t0)/1000;const el=$('#pel');if(!el){clearInterval(ptimer);return}
     el.textContent=e.toFixed(1)+' s';$('#pfill').style.width=Math.min(95,100*(1-Math.exp(-e/5)))+'%';
-    document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):''})},100)}
+    let cur=0;document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):'';if(e>=STEPS[i][0])cur=i});
+    const bt=$('#f button');if(bt)bt.textContent=['Starting VM…','Opening…','Following…','Checking lists…','Deciding…'][cur]},100)}
 function show(r){
-  clearInterval(ptimer);
+  clearInterval(ptimer);const bt=$('#f button');if(bt)bt.textContent='Check it';
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
   const reasons=(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
@@ -652,14 +653,14 @@ function show(r){
 }
 async function poll(id,t0){const r=await (await fetch('/api/checks/'+id)).json();
   if(r.status==='done')return show(r);
-  if(Date.now()-t0>25000){clearInterval(ptimer);out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
+  if(Date.now()-t0>25000){clearInterval(ptimer);$('#f button').textContent='Check it';out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
   setTimeout(()=>poll(id,t0),1200)}
 async function go(u){
   startProgress();
   out.scrollIntoView({behavior:'smooth',block:'center'});
   const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});
   const r=await res.json();
-  if(!res.ok){clearInterval(ptimer);out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
+  if(!res.ok){clearInterval(ptimer);$('#f button').textContent='Check it';out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
   if(r.status==='checking')return poll(r.id,Date.now());show(r)}
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
@@ -669,14 +670,14 @@ function loadRecent(){fetch('/api/checks?limit=6&verdict=SCAM,SUSPICIOUS').then(
    <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span>${c.isolated_vm?'<span class="muted small">Luxor VM</span>':''}<a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}
 let slides=[],si=0,st=null;
 function loadShowcase(){fetch('/api/showcase').then(r=>r.json()).then(d=>{slides=d.checks||[];if(!slides.length)return;
-  $('#showcase').innerHTML=`<figure class="phone">${slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="real screenshot from a Luxor VM" class="${i?'':'on'}">`).join('')}</figure>
+  $('#showcase').innerHTML=`<div class="eyebrow" style="text-align:center;margin-bottom:12px">Real pages our Luxor VM opened</div><figure class="phone">${slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="real screenshot from a Luxor VM" class="${i?'':'on'}">`).join('')}</figure>
    <div class="tagv"></div><a class="cap" href="#"></a><div class="dots">${slides.map((c,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
   si=0;paint();clearInterval(st);st=setInterval(()=>{si=(si+1)%slides.length;paint()},3800)})}
 function paint(){const c=slides[si],cls=CLS[c.verdict]||'unk';
   document.querySelectorAll('#showcase .phone img').forEach((im,i)=>im.classList.toggle('on',i===si));
   document.querySelectorAll('#showcase .dots i').forEach((d,i)=>d.classList.toggle('on',i===si));
   const t=$('#showcase .tagv');t.className='tagv '+cls;t.textContent=c.verdict;
-  const cap=$('#showcase .cap');cap.href='/c/'+c.id;cap.innerHTML=`<span class="muted">${esc(c.ref)} · opened in a Luxor VM</span><b>${esc(c.domain.split('/')[0])}</b><span class="muted">${esc(c.verdict==='NO RED FLAGS'?'no red flags found':(c.brand?'pretends to be '+c.brand:(c.reasons||[])[0]||'scam'))}</span>`}
+  const cap=$('#showcase .cap');cap.href='/c/'+c.id;cap.innerHTML=`<span class="muted">Recently caught · ${esc(c.ref)}</span><b>${esc(c.domain.split('/')[0])}</b><span class="muted">${esc(c.verdict==='NO RED FLAGS'?'no red flags found':(c.brand?'pretends to be '+c.brand:(c.reasons||[])[0]||'scam'))}</span>`}
 loadCounters();loadRecent();loadPowerups();loadShowcase();setInterval(()=>{loadCounters();loadRecent()},15000);
 </script>"""
 

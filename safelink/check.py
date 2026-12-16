@@ -142,6 +142,8 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
 
     h = url_hash(url)
     cached = store.recent_for_hash(h, CACHE_S)
+    if cached and "good" not in (cached.get("result") or {}):
+        cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
     if cached:
         view = _public(cached)
         view["cached"] = True
