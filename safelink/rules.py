@@ -115,6 +115,7 @@ SIGNAL_INFO = {
     "apk_text": ("Message wording", "A message telling you to install an app is a common way to take over phones."),
     "phone": ("Sender / contact", "Banks text from short sender IDs (like AX-SBIINB), not 10-digit mobile numbers or WhatsApp."),
     "feed": ("Known lists", "If a link is already on a phishing list, the page has fooled people before. Never type anything into it."),
+    "dead": ("Link address", "A brand look-alike that has already vanished was almost certainly a scam. The next one will look the same."),
     "brand": ("Message wording", "Scams name a big brand to look trustworthy. Check on the brand's own app instead."),
 }
 SENDER_TIP = "Check who sent it: real banks and couriers text from short sender IDs (like AX-SBIINB), not a personal mobile number."
@@ -159,6 +160,12 @@ def official_brand(host: str) -> str | None:
 def is_official(host: str) -> bool:
     host = host.lower()
     return any(host == d or host.endswith("." + d) for d in OFFICIAL)
+
+
+def trusted(host: str) -> bool:
+    """Official brand sites plus a short list of well-known sites. Their own forms (search boxes, logins) are normal."""
+    host = (host or "").lower()
+    return is_official(host) or any(host == d or host.endswith("." + d) for d in KNOWN_GOOD)
 
 
 def brand_in_text(text: str) -> str | None:
@@ -208,7 +215,7 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
         a.add(35, f"pretends to be {la[0]}{real}", "lookalike")
 
     brand_seen = brand_in_text(page_text)
-    if brand_seen and not is_official(final_host) and not a.brand:
+    if brand_seen and not trusted(final_host) and not a.brand:
         a.brand = brand_seen
         a.official = official_site(brand_seen)
 
@@ -217,20 +224,20 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
     asked = [label for label, rx in SENSITIVE_FIELDS.items() if re.search(rx, blob)]
     if any(f.get("type") == "password" for f in fields) and "net banking password" not in asked:
         asked.append("password")
-    if asked and not is_official(final_host):
+    if asked and not trusted(final_host):
         a.add(50, "asks for " + " + ".join(asked[:3]), "sensitive")
-    elif asked and is_official(final_host):
+    elif asked and trusted(final_host):
         pass  # the real bank asking for a password is normal
-    if not asked and not is_official(final_host) and (a.brand or a.score):
+    if not asked and not trusted(final_host) and (a.brand or a.score):
         in_msg = [label for label in ("OTP", "CVV", "UPI PIN / MPIN", "Aadhaar number")
                   if re.search(SENSITIVE_FIELDS[label], message_text or "", re.I)]
         if in_msg:
             a.add(20, "the message asks you to enter your " + " / ".join(in_msg), "sensitive_msg")
 
-    if age_days is not None and age_days < 30 and not is_official(final_host):
+    if age_days is not None and age_days < 30 and not trusted(final_host):
         a.add(25, "website was registered today" if age_days == 0
               else f"website is only {age_days} day{'s' if age_days != 1 else ''} old", "young")
-    elif age_days is not None and age_days < 180 and not is_official(final_host) and (a.brand or asked):
+    elif age_days is not None and age_days < 180 and not trusted(final_host) and (a.brand or asked):
         a.add(10, f"website is only {age_days // 30} months old", "young")
 
     dl = (probe or {}).get("download")
@@ -238,7 +245,7 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
         a.add(40, f"tries to install an Android app ({dl})", "apk")
     elif dl:
         a.add(15, f"starts a file download ({dl})", "download")
-    if re.search(APK, page_text, re.I) and not is_official(final_host):
+    if re.search(APK, page_text, re.I) and not trusted(final_host):
         a.add(15, "tells you to install an app from outside the Play Store", "apk_text")
 
     hosts = []
@@ -246,7 +253,7 @@ def score_url(url_host: str, final_host: str | None, probe: dict | None, age_day
         hh = (h.get("url") or "").split("/")[2:3]
         if hh and hh[0] not in hosts:
             hosts.append(hh[0])
-    if len(hosts) >= 3 and not is_official(final_host):
+    if len(hosts) >= 3 and not trusted(final_host):
         a.add(15, f"bounces through {len(hosts) - 1} other sites before landing", "redirects")
 
     tld = final_reg.rsplit(".", 1)[-1]

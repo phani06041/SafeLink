@@ -471,6 +471,11 @@ font-size:.8rem;width:230px;box-shadow:0 20px 40px rgba(0,0,0,.5)}.showcase .cap
 /* progress */
 .progress .ptop{display:flex;align-items:center;gap:12px}.progress .ptop .spinner{margin:0}.progress .ptop span{margin-left:auto;font-variant-numeric:tabular-nums}
 .pbar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin:14px 0 6px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+#topprog{position:fixed;left:0;right:0;top:0;z-index:999;background:#15130f;border-bottom:1px solid var(--line2);padding:8px 14px 10px;font-size:.85rem;color:var(--text,#eee);cursor:pointer;transform:translateY(-110%);transition:transform .25s}
+#topprog.on{transform:none}#topprog span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#topprog i{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+.rblock{margin-top:16px;padding:14px 16px;border:1px solid rgba(255,90,90,.35);border-radius:12px;background:rgba(255,90,90,.06)}
+.rblock h3{margin:0 0 8px}.rblock ol{margin:0;padding-left:20px}.rblock li{margin:6px 0;font-size:.92rem}.rblock a{color:var(--gold)}
 .psteps{list-style:none;padding:0;margin:10px 0}.psteps li{padding:5px 0 5px 26px;position:relative;color:var(--dim);font-size:.92rem}
 .psteps li:before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line2)}
 .psteps li.now{color:var(--ink)}.psteps li.now:before{background:var(--gold);border-color:var(--gold);animation:pulse 1.4s infinite}
@@ -641,7 +646,13 @@ function loadPowerups(){fetch('/api/powerups').then(r=>r.json()).then(p=>{
   if(lc){$('#l-thumb').innerHTML=`<img src="${esc(rel(lc.screenshot_url))}" alt=""><div class="small"><span class="mini ${CLS[lc.verdict]||'unk'}">${esc(lc.verdict)}</span><br><b>${esc(lc.domain)}</b><br><span class="muted">opened in a Luxor VM in ${esc(lc.seconds)} s</span><br><a href="/c/${lc.id}">See report →</a></div>`;
 }})}
 const STEPS=[[0,'Starting a fresh, isolated Luxor cloud browser'],[1.2,'Opening the link there, not on your phone'],[3,'Following every redirect and reading the page'],[5.5,'Checking phishing lists and how old the domain is'],[7.5,'Weighing the signals']];
+const REPORT_BLOCK=`<div class="rblock"><h3>Report and block it</h3><ol>
+ <li><b>Block the sender</b> and delete the message. Don't reply, not even "STOP".</li>
+ <li><b>Report it to the government:</b> <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Sanchar Saathi → Chakshu</a> (takes 2 minutes, helps get the number cut off).</li>
+ <li><b>Lost money or shared an OTP?</b> Call <a href="tel:1930">1930</a> right away, then report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. The first hour matters most.</li></ol></div>`;
 let ptimer=null;
+function topbar(on,label,pct){let b=$('#topprog');if(!b){b=document.createElement('div');b.id='topprog';b.innerHTML='<i></i><span></span>';b.onclick=()=>out.scrollIntoView({behavior:'smooth',block:'center'});document.body.appendChild(b)}
+  b.classList.toggle('on',!!on);if(label!=null)b.querySelector('span').textContent=label;if(pct!=null)b.querySelector('i').style.width=pct+'%'}
 function startProgress(){const t0=performance.now();
   out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>Checking safely…</b><span class="muted small" id="pel">0.0 s</span></div>
    <div class="pbar"><i id="pfill"></i></div><ol class="psteps">${STEPS.map(s=>'<li>'+s[1]+'</li>').join('')}</ol>
@@ -649,40 +660,43 @@ function startProgress(){const t0=performance.now();
   clearInterval(ptimer);ptimer=setInterval(()=>{const e=(performance.now()-t0)/1000;const el=$('#pel');if(!el){clearInterval(ptimer);return}
     el.textContent=e.toFixed(1)+' s';$('#pfill').style.width=Math.min(95,100*(1-Math.exp(-e/5)))+'%';
     let cur=0;document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):'';if(e>=STEPS[i][0])cur=i});
-    const bt=$('#f button');if(bt)bt.textContent=['Starting VM…','Opening…','Following…','Checking lists…','Deciding…'][cur]},100)}
+    const bt=$('#f button');if(bt)bt.textContent=['Starting VM…','Opening…','Following…','Checking lists…','Deciding…'][cur];
+    topbar(1,`Step ${cur+1} of ${STEPS.length}: ${STEPS[cur][1]} · ${e.toFixed(0)} s`,Math.min(95,100*(1-Math.exp(-e/5))))},100)}
 function show(r){
-  clearInterval(ptimer);const bt=$('#f button');if(bt)bt.textContent='Check it';
+  clearInterval(ptimer);topbar(0,null,100);const bt=$('#f button');if(bt)bt.textContent='Check it';
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
   const sig=r.signals||[];
   const reasons=sig.length?sig.map(x=>'<li><span class="pts">+'+x.points+'</span><span><span class="area">'+esc(x.area)+'</span>'+esc(x.reason)+'</span></li>').join('')
     :(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
   const tl=[...new Set(sig.map(x=>x.tip).filter(Boolean))].slice(0,3);
   if(sig.length&&!sig.some(x=>x.key==='phone'))tl.push(SENDER_TIP);
+  const rb=(v==='SCAM'||v==='SUSPICIOUS')?REPORT_BLOCK:'';
   const tips=tl.length?'<div class="tips"><h3>Next time, look for</h3><ul>'+tl.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
-   <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}
+   <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}${rb}
    <p class="muted small">No link found, so only the words were checked.</p></div>`;return}
   out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <p class="sumline">${esc(r.summary||'')}</p>
    <h2 class="domain" style="font-size:2rem">${esc(r.domain)}${r.final_domain&&r.final_domain!==r.domain?' <span class="muted" style="font-size:1.1rem">→ '+esc(r.final_domain)+'</span>':''}</h2>
-   <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>${tips}
+   <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>${tips}${rb}
    ${(r.good||[]).length?'<h3>Good signs</h3><ul class="goods">'+r.good.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':''}
    ${r.note?'<p class="muted small">'+esc(r.note)+'</p>':''}
    ${r.real_site?'<p class="real">✔ Real site: <b>'+esc(r.real_site)+'</b></p>':''}
    <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a><span class="muted small" style="align-self:center">${esc(r.ref)} · ${esc(r.seconds)} s${r.isolated_vm?' · opened in a Luxor VM':''}</span></div></div>
    ${r.screenshot_url?`<img src="${esc(rel(r.screenshot_url))}" alt="screenshot">`:''}</div></div>`;
+  out.scrollIntoView({behavior:'smooth',block:'start'});
   loadCounters();loadRecent();loadPowerups();
 }
 async function poll(id,t0){const r=await (await fetch('/api/checks/'+id)).json();
   if(r.status==='done')return show(r);
-  if(Date.now()-t0>25000){clearInterval(ptimer);$('#f button').textContent='Check it';out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
+  if(Date.now()-t0>25000){clearInterval(ptimer);topbar(0);$('#f button').textContent='Check it';out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
   setTimeout(()=>poll(id,t0),1200)}
 async function go(u){
   startProgress();
   out.scrollIntoView({behavior:'smooth',block:'center'});
   const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});
   const r=await res.json();
-  if(!res.ok){clearInterval(ptimer);$('#f button').textContent='Check it';out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
+  if(!res.ok){clearInterval(ptimer);topbar(0);$('#f button').textContent='Check it';out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
   if(r.status==='checking')return poll(r.id,Date.now());show(r)}
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};

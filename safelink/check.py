@@ -187,6 +187,9 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
     note = None
     if public is None:
         note = "This address doesn't exist (any more), so there was nothing to open."
+        if a.brand:
+            # A brand look-alike whose site is already gone: scam domains are often taken down within hours.
+            a.add(15, f"the {a.brand} look-alike website no longer exists (scam sites are often taken down within hours)", "dead")
     elif probe is None:
         note = "The cloud browser is offline right now, so I checked the address only."
     elif lite and opened:

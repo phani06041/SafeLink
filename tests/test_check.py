@@ -227,3 +227,29 @@ def test_repeat_gets_its_own_report():
     assert len({a, b, c}) == 3
     assert rb["verdict"] == "SCAM" and rb["screenshot"] == "abc" and rb["result"]["repeat_of"] == a
     assert rc["result"]["repeat_of"] == a and "reuses" not in (rc["result"].get("note") or "")
+
+
+def test_well_known_site_with_a_code_field_is_not_flagged(fake):
+    # v6: wikipedia.org was marked SUSPICIOUS because a form field matched "OTP".
+    fake["probe"] = {"final_url": "https://www.wikipedia.org/", "hops": [{"url": "https://www.wikipedia.org/", "status": 200}],
+                     "title": "Wikipedia", "text": "The Free Encyclopedia",
+                     "fields": [{"type": "text", "name": "search"}, {"type": "text", "placeholder": "one-time code"}],
+                     "screenshot": True, "screenshot_b64": "/9j/AA==", "session_id": "s"}
+    fake["age"] = 9000
+    r = run("https://www.wikipedia.org")
+    assert r["verdict"] == rules.SAFE and r["reasons"] == []
+
+
+def test_gone_brand_lookalike_is_scam(fake):
+    # v6: a fake HDFC KYC SMS with a dead .top link was only SUSPICIOUS (55 points).
+    fake["dns"] = None
+    r = run("Dear customer your HDFC KYC expired, account will be blocked. Update now https://hdfc-kyc-update.top/login")
+    assert r["verdict"] == rules.SCAM
+    assert any(s["key"] == "dead" for s in r["signals"])
+    assert "doesn't exist" in r["note"]
+
+
+def test_gone_unbranded_link_stays_couldnt_open(fake):
+    fake["dns"] = None
+    r = run("https://this-does-not-exist-12345.com")
+    assert r["verdict"] == rules.UNKNOWN
