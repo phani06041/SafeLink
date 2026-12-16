@@ -16,13 +16,13 @@ import urllib.request
 BASE = (sys.argv[1] if len(sys.argv) > 1 else os.getenv("SAFELINK_URL", "https://safelink-bar6.onrender.com")).rstrip("/")
 UA = {"User-Agent": "safelink-smoke-test/1.0", "Content-Type": "application/json"}
 
-# The three starter prompts shown on the @safelink profile, plus a greeting and a known-good site.
+# The three starter prompts shown on the @safelink profile (agent.STARTER_PROMPTS), plus a greeting and a known-good site.
 PROMPTS = [
     ("Starter 1: parcel scam link", "Is this link safe? https://aramex.track-qp.com", ("SCAM",)),
     ("Starter 2: fake SBI KYC SMS",
      "Dear customer your SBI account will be blocked today. Update KYC now at https://sbi-kyc-update.top/login and enter OTP",
      ("SCAM", "SUSPICIOUS")),
-    ("Starter 3: recent", "recent", ("Latest scams",)),
+    ("Starter 3: recent scams", "recent scams", ("Latest scams",)),
     ("Greeting", "@safelink hi", ("SafeLink",)),
     ("Known-good site", "https://www.flipkart.com", ("NO RED FLAGS",)),
 ]

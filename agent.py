@@ -92,8 +92,23 @@ def extract_user_text(content_items) -> str:
     return "\n".join(parts).strip()
 
 
+# Shown on the Agentverse / ASI:One profile. Sent with every registration, because a registration
+# without them clears the list. scripts/smoke_live.py sends the same prompts 4 times a day.
+STARTER_PROMPTS = [
+    "Is this link safe? https://aramex.track-qp.com",
+    "Dear customer your SBI account will be blocked today. Update KYC now at "
+    "https://sbi-kyc-update.top/login and enter OTP",
+    "recent scams",
+]
+
+
 def create_uagent():
-    from uagents import Agent, Context, Protocol
+    from uagents import Agent as _Agent, Context, Protocol
+
+    class Agent(_Agent):
+        def _build_registration_profile(self):
+            profile = super()._build_registration_profile()
+            return profile.model_copy(update={"starter_prompts": STARTER_PROMPTS})
     from uagents_core.contrib.protocols.chat import (
         ChatAcknowledgement, ChatMessage, EndSessionContent, TextContent, chat_protocol_spec,
     )
