@@ -63,8 +63,7 @@ def link_card(r: dict) -> str:
         parts.append(" · ".join(links))
     where = ("isolated Luxor cloud browser" if r.get("isolated_vm")
              else "safe page read" if r.get("opened") else "address checks only")
-    cached = " · checked earlier today" if r.get("cached") else ""
-    parts.append(f"_{r.get('ref', '')} · {where} · {r.get('seconds', '?')} s{cached}_")
+    parts.append(f"_{r.get('ref', '')} · {where} · {r.get('seconds', '?')} s_")
     return "\n\n".join(p for p in parts if p)
 
 

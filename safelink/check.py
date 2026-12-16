@@ -68,15 +68,12 @@ def _public(row: dict) -> dict:
     shot = row.get("screenshot") or ""
     # A plain white 780x1560 JPEG is ~10k base64 chars; real pages are 40k+. (Tiny test fixtures stay visible.)
     blank_shot = 1000 < len(shot) < 14000
-    note = res.get("note")
+    note = (res.get("note") or "").split("Same link was checked recently")[0].strip() or None
     if bot_wall:
         note = ("The site showed a \"verify you are human\" wall to our browser. Scam pages often do this "
                 "to hide from link checkers.")
     elif blank_shot and not note:
         note = "The page stayed blank in our browser (it may block automated visitors), so there's no screenshot."
-    if res.get("repeat_of") and "reuses that result" not in (note or ""):
-        note = f"{note} " if note else ""
-        note += f"Same link was checked recently (SL-{res['repeat_of']}), so this report reuses that result."
     return {
         "summary": summary(row.get("verdict"), row.get("brand"), res.get("reasons", []), res.get("good") or [], bot_wall),
         "good": res.get("good") or [], "bot_wall": bot_wall,

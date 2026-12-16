@@ -128,8 +128,8 @@ def clone_check(src: dict, reporter: str, channel: str) -> int:
     res = dict(src.get("result") or {})
     orig = res.get("repeat_of") or src["id"]
     res["repeat_of"] = orig
-    msg = f"Same link was checked recently (SL-{orig}), so this report reuses that result."
-    res["note"] = msg if not res.get("note") or "reuses that result" in res["note"] else f"{res['note']} {msg}"
+    if "reuses that result" in (res.get("note") or ""):  # drop the old wording from earlier repeats
+        res["note"] = res["note"].split("Same link was checked recently")[0].strip() or None
     with _lock:
         con = connect()
         new_id = con.execute(

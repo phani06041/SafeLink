@@ -226,4 +226,4 @@ def test_repeat_gets_its_own_report():
     rb, rc = store.get_check(b), store.get_check(c)
     assert len({a, b, c}) == 3
     assert rb["verdict"] == "SCAM" and rb["screenshot"] == "abc" and rb["result"]["repeat_of"] == a
-    assert rc["result"]["repeat_of"] == a and rc["result"]["note"].count("reuses") == 1
+    assert rc["result"]["repeat_of"] == a and "reuses" not in (rc["result"].get("note") or "")
