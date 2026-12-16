@@ -348,7 +348,7 @@ def check_page(check_id: int, request: Request):
   <a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>
   <a class="btn ghost" href="/">Check another link</a>
 </div>
-<p class="muted small">{_esc(how)} · SafeLink never shows the full link, only the domain.</p>"""
+<p class="muted small">{_esc(how)} · SafeLink never stores or shows the part of a link after "?".</p>"""
     return HTMLResponse(_shell(f"{v} · {r['domain']}", body, og_image=r["screenshot_url"]))
 
 
@@ -448,6 +448,18 @@ font-size:.8rem;width:230px;box-shadow:0 20px 40px rgba(0,0,0,.5)}.showcase .cap
 .scanning{display:flex;align-items:center;gap:14px;color:var(--mute)}
 .spinner{width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--gold);animation:spin 1s linear infinite;margin:0 auto}
 .scanning .spinner{margin:0}@keyframes spin{to{transform:rotate(360deg)}}
+/* progress */
+.progress .ptop{display:flex;align-items:center;gap:12px}.progress .ptop .spinner{margin:0}.progress .ptop span{margin-left:auto;font-variant-numeric:tabular-nums}
+.pbar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);margin:14px 0 6px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+.psteps{list-style:none;padding:0;margin:10px 0}.psteps li{padding:5px 0 5px 26px;position:relative;color:var(--dim);font-size:.92rem}
+.psteps li:before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;border-radius:50%;border:1px solid var(--line2)}
+.psteps li.now{color:var(--ink)}.psteps li.now:before{background:var(--gold);border-color:var(--gold);animation:pulse 1.4s infinite}
+.psteps li.done{color:var(--mute)}.psteps li.done:before{content:"✓";border:0;top:4px;left:3px;width:auto;height:auto;color:var(--ok);font-size:.85rem}
+/* trust */
+.trust3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.trust3 div{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.trust3 b{display:block;font-family:var(--serif);font-weight:400;font-size:1.35rem;margin-bottom:6px}.trust3 p{margin:0;color:var(--mute);font-size:.9rem}
+.trust3 ul{margin:8px 0 0;padding-left:18px;color:var(--mute);font-size:.88rem}.trust3 li{margin:3px 0}
+@media (max-width:860px){.trust3{grid-template-columns:1fr}}
 /* report */
 .hero-v{display:flex;gap:30px;align-items:center;padding:32px;border-radius:22px;border:1px solid var(--line2);margin-top:20px;background:var(--panel)}
 .hero-v.scam{background:linear-gradient(135deg,rgba(229,72,77,.18),var(--panel) 60%);border-color:rgba(229,72,77,.45)}
@@ -494,11 +506,11 @@ def _shell(title: str, body: str, og_image: str | None = None) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}</style></head>
 <body><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
-<div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/radar/">Family Radar</a>
+<div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/radar/">Family Radar</a>
 <a href="https://github.com/phani06041/SafeLink">Code</a><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
 {body}
 <footer><span>SafeLink · built for Merry Shipmas 2026 with Fetch.ai, Luxor and Shelled</span>
-<span>Visitor counts use a salted hash, never your IP. We only ever show a link's domain.</span></footer></div></body></html>"""
+<span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div></body></html>"""
 
 
 HOME = r"""
@@ -570,6 +582,17 @@ HOME = r"""
   </div>
 </section>
 
+<section class="block" id="trust">
+  <div class="sechead"><div><div class="eyebrow">Why you can trust it</div><h2>Open, private, and <em>honest</em> about limits</h2></div>
+  <p>SafeLink is a second opinion, not a guarantee. Here is exactly what it does with what you send.</p></div>
+  <div class="trust3">
+    <div><b>Your phone stays out of it</b><p>The link opens in a fresh Luxor virtual machine that is destroyed after each check. Nothing from the page can run on your device, and we never type into it.</p></div>
+    <div><b>What we keep</b><ul><li>Only the site address, the verdict and the reasons</li><li>Never the part after "?" (where personal tokens hide) or your message text</li><li>Visitors are counted with a salted hash, never your IP</li></ul></div>
+    <div><b>How it decides</b><ul><li>Known-phishing lists (OpenPhish)</li><li>How old the domain is (RDAP)</li><li>Lookalike brands, free website builders</li><li>Pages asking for OTP, card, UPI PIN or Aadhaar</li></ul></div>
+  </div>
+  <p class="muted small" style="margin-top:16px">"No red flags" means none of these signals fired, not that a site is safe for sure. The code is public on <a href="https://github.com/phani06041/SafeLink">GitHub</a>, and the same 5 test prompts run against the live agent several times a day.</p>
+</section>
+
 <section class="block feed"><div class="sechead"><div><div class="eyebrow">Live</div><h2>Latest scams people checked</h2></div></div>
 <div id="recent" class="muted">Loading…</div></section>
 <script>
@@ -591,7 +614,17 @@ function loadPowerups(){fetch('/api/powerups').then(r=>r.json()).then(p=>{
   $('#s-commit').href=p.shelled.commit_url;
   if(lc){$('#l-thumb').innerHTML=`<img src="${esc(rel(lc.screenshot_url))}" alt=""><div class="small"><span class="mini ${CLS[lc.verdict]||'unk'}">${esc(lc.verdict)}</span><br><b>${esc(lc.domain)}</b><br><span class="muted">opened in a Luxor VM in ${esc(lc.seconds)} s</span><br><a href="/c/${lc.id}">See report →</a></div>`;
 }})}
+const STEPS=[[0,'Starting a fresh, isolated Luxor cloud browser'],[1.2,'Opening the link there, not on your phone'],[3,'Following every redirect and reading the page'],[5.5,'Checking phishing lists and how old the domain is'],[7.5,'Weighing the signals']];
+let ptimer=null;
+function startProgress(){const t0=performance.now();
+  out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>Checking safely…</b><span class="muted small" id="pel">0.0 s</span></div>
+   <div class="pbar"><i id="pfill"></i></div><ol class="psteps">${STEPS.map(s=>'<li>'+s[1]+'</li>').join('')}</ol>
+   <p class="muted small">Usually 5 to 12 seconds. The page never runs on your device.</p></div>`;
+  clearInterval(ptimer);ptimer=setInterval(()=>{const e=(performance.now()-t0)/1000;const el=$('#pel');if(!el){clearInterval(ptimer);return}
+    el.textContent=e.toFixed(1)+' s';$('#pfill').style.width=Math.min(95,100*(1-Math.exp(-e/5)))+'%';
+    document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):''})},100)}
 function show(r){
+  clearInterval(ptimer);
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
   const reasons=(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
@@ -607,14 +640,14 @@ function show(r){
 }
 async function poll(id,t0){const r=await (await fetch('/api/checks/'+id)).json();
   if(r.status==='done')return show(r);
-  if(Date.now()-t0>25000){out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
+  if(Date.now()-t0>25000){clearInterval(ptimer);out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
   setTimeout(()=>poll(id,t0),1200)}
 async function go(u){
-  out.innerHTML='<div class="result"><div class="scanning"><div class="spinner"></div>Opening it in an isolated cloud browser…</div></div>';
+  startProgress();
   out.scrollIntoView({behavior:'smooth',block:'center'});
   const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});
   const r=await res.json();
-  if(!res.ok){out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
+  if(!res.ok){clearInterval(ptimer);out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
   if(r.status==='checking')return poll(r.id,Date.now());show(r)}
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
