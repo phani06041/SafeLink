@@ -2,6 +2,14 @@
 
 **SafeLink opens suspicious links so you don't have to.** Send it a link (or forward the whole scam SMS). It opens the page inside a throw-away Luxor cloud VM running real Chromium, follows every redirect, takes a screenshot, checks whether the page asks for an OTP, card, UPI PIN or Aadhaar, and replies with a verdict and what to do next.
 
+## Try it now (no login)
+- **Website:** https://safelink-bar6.onrender.com (paste a link or a whole SMS)
+- **Chat with the agent on ASI:One:** https://asi1.ai/ai/agent1qv7wk4493874wk87qzw4ep5thwf63jn3324tqyzyym99t389vdg66kjfkfq (handle `@safelink`)
+- **Family Scam Radar** (companion dashboard built with Shelled): https://safelink-bar6.onrender.com/radar/
+- **Sample report:** https://safelink-bar6.onrender.com/c/1008 (a real phishing page, opened in a Luxor sandbox)
+
+Try sending: `Is this link safe? https://aramex.track-qp.com` or a fake bank SMS. Answers come back in about 5 to 7 seconds.
+
 Merry Shipmas entry: Fetch.ai agent (ASI:One) + Luxor Agent Cloud + Shelled.
 
 ## Status
