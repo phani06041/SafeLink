@@ -201,6 +201,36 @@ def powerup_counts() -> dict:
     return {"agent_checks": int(r[0] or 0), "luxor_checks": int(r[1] or 0), "last_luxor": _row(last)}
 
 
+_CHALLENGE = ("verify you are human", "just a moment", "attention required", "access denied", "captcha")
+
+
+def showcase(limit: int = 8) -> list[dict]:
+    """Recent Luxor checks whose screenshot shows a real page: not blank (tiny file), not a bot challenge,
+    one per domain, scams and safe sites mixed."""
+    with _lock:
+        rows = connect().execute(
+            f"SELECT {', '.join(_COLS)} FROM checks WHERE status = 'done' AND screenshot IS NOT NULL "
+            "AND LENGTH(screenshot) > 40000 AND COALESCE(channel, '') != 'smoke' "
+            "AND verdict IN ('SCAM','SUSPICIOUS','NO RED FLAGS') ORDER BY id DESC LIMIT 60").fetchall()
+    out, seen = [], set()
+    for r in rows:
+        row = _row(r)
+        title = ((row.get("result") or {}).get("title") or "").lower()
+        dom = (row.get("display") or "").split("/")[0]
+        if any(c in title for c in _CHALLENGE) or dom in seen:
+            continue
+        seen.add(dom)
+        out.append(row)
+    scams = [r for r in out if r["verdict"] != "NO RED FLAGS"]
+    safe = [r for r in out if r["verdict"] == "NO RED FLAGS"]
+    mixed = []
+    while (scams or safe) and len(mixed) < limit:
+        for pool in (scams, scams, safe):  # about two scams for every safe site
+            if pool and len(mixed) < limit:
+                mixed.append(pool.pop(0))
+    return mixed
+
+
 def page_views(page: str) -> int:
     with _lock:
         r = connect().execute("SELECT COALESCE(SUM(n), 0) FROM visits WHERE page = ?", (page,)).fetchone()

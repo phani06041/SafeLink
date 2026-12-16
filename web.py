@@ -219,6 +219,12 @@ async def api_agent_try(body: AgentTry, request: Request):
     return {"reply": reply, "seconds": round(time.perf_counter() - t0, 2)}
 
 
+@app.get("/api/showcase")
+def api_showcase():
+    """Real checks with a clean Luxor screenshot, for the home page slideshow."""
+    return {"checks": [check.public_view(r) for r in store.showcase()]}
+
+
 @app.get("/api/counters")
 def api_counters():
     return store.counters()
@@ -392,10 +398,13 @@ box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 6px rgba(217,178,111,.05)}
 .samples button:hover{color:var(--ink);border-color:var(--gold)}
 .trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:.84rem}.trust span:before{content:"✓ ";color:var(--gold)}
 .showcase{position:relative;justify-self:center}
-.showcase .phone{width:270px}.showcase .tagv{position:absolute;left:-28px;top:34px;background:var(--scam);color:#fff;font-weight:800;
+.showcase .phone{width:270px;position:relative;aspect-ratio:1/2;overflow:hidden}
+.showcase .phone img{position:absolute;inset:9px;width:calc(100% - 18px);height:calc(100% - 18px);object-fit:cover;object-position:top;opacity:0;transition:opacity .8s}.showcase .phone img.on{opacity:1}
+.showcase .tagv,.showcase .cap{transition:opacity .4s}.showcase .tagv.ok{background:var(--ok);color:#03210f;box-shadow:0 12px 30px rgba(61,187,126,.35)}.showcase .tagv.sus{background:var(--sus);color:#201400}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:14px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--line2)}.dots i.on{background:var(--gold)}.showcase .tagv{position:absolute;left:-28px;top:34px;background:var(--scam);color:#fff;font-weight:800;
 font-size:.78rem;letter-spacing:.12em;padding:8px 12px;border-radius:10px;box-shadow:0 12px 30px rgba(229,72,77,.4)}
-.showcase .cap{position:absolute;right:-20px;bottom:40px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;
-font-size:.8rem;max-width:210px;box-shadow:0 20px 40px rgba(0,0,0,.5)}.showcase .cap b{display:block;font-size:.95rem;word-break:break-all}
+.showcase .cap{position:absolute;right:-40px;color:var(--ink)!important;text-decoration:none!important;bottom:40px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:10px 14px;
+font-size:.8rem;width:230px;box-shadow:0 20px 40px rgba(0,0,0,.5)}.showcase .cap b{display:block;font-size:.95rem;word-break:break-all}
 /* counters */
 .counters{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:18px;margin:46px 0 0;overflow:hidden}
 .counters div{padding:24px 20px;border-right:1px solid var(--line)}.counters div:last-child{border:0}
@@ -581,8 +590,7 @@ function loadPowerups(){fetch('/api/powerups').then(r=>r.json()).then(p=>{
   $('#l-tim').textContent=t.create_s!=null?`${t.create_s}s · ${t.exec_s}s · ${t.read_s}s`:'–';$('#l-n').textContent=p.luxor.checks;
   $('#s-commit').href=p.shelled.commit_url;
   if(lc){$('#l-thumb').innerHTML=`<img src="${esc(rel(lc.screenshot_url))}" alt=""><div class="small"><span class="mini ${CLS[lc.verdict]||'unk'}">${esc(lc.verdict)}</span><br><b>${esc(lc.domain)}</b><br><span class="muted">opened in a Luxor VM in ${esc(lc.seconds)} s</span><br><a href="/c/${lc.id}">See report →</a></div>`;
-    $('#showcase').innerHTML=`<a href="/c/${lc.id}"><figure class="phone"><img src="${esc(rel(lc.screenshot_url))}" alt="real screenshot from a Luxor VM"></figure></a>
-     <div class="tagv">${esc(lc.verdict)}</div><div class="cap"><span class="muted">Caught ${esc(lc.ref)}</span><b>${esc(lc.domain)}</b><span class="muted">${esc(lc.brand?'pretends to be '+lc.brand:'opened in a Luxor VM')}</span></div>`}})}
+}})}
 function show(r){
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
   const reasons=(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
@@ -614,7 +622,17 @@ document.querySelectorAll('.samples button').forEach(b=>b.onclick=()=>{$('#u').v
 function loadRecent(){fetch('/api/checks?limit=6&verdict=SCAM,SUSPICIOUS').then(r=>r.json()).then(d=>{
   $('#recent').innerHTML=d.checks.length?d.checks.map(c=>`<div class="row"><span class="mini ${CLS[c.verdict]||'unk'}">${esc(c.verdict)}</span>
    <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span>${c.isolated_vm?'<span class="muted small">Luxor VM</span>':''}<a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}
-loadCounters();loadRecent();loadPowerups();setInterval(loadCounters,20000);
+let slides=[],si=0,st=null;
+function loadShowcase(){fetch('/api/showcase').then(r=>r.json()).then(d=>{slides=d.checks||[];if(!slides.length)return;
+  $('#showcase').innerHTML=`<figure class="phone">${slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="real screenshot from a Luxor VM" class="${i?'':'on'}">`).join('')}</figure>
+   <div class="tagv"></div><a class="cap" href="#"></a><div class="dots">${slides.map((c,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
+  si=0;paint();clearInterval(st);st=setInterval(()=>{si=(si+1)%slides.length;paint()},3800)})}
+function paint(){const c=slides[si],cls=CLS[c.verdict]||'unk';
+  document.querySelectorAll('#showcase .phone img').forEach((im,i)=>im.classList.toggle('on',i===si));
+  document.querySelectorAll('#showcase .dots i').forEach((d,i)=>d.classList.toggle('on',i===si));
+  const t=$('#showcase .tagv');t.className='tagv '+cls;t.textContent=c.verdict;
+  const cap=$('#showcase .cap');cap.href='/c/'+c.id;cap.innerHTML=`<span class="muted">${esc(c.ref)} · opened in a Luxor VM</span><b>${esc(c.domain.split('/')[0])}</b><span class="muted">${esc(c.verdict==='NO RED FLAGS'?'no red flags found':(c.brand?'pretends to be '+c.brand:(c.reasons||[])[0]||'scam'))}</span>`}
+loadCounters();loadRecent();loadPowerups();loadShowcase();setInterval(()=>{loadCounters();loadRecent()},15000);
 </script>"""
 
 
