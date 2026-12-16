@@ -114,6 +114,7 @@ SIGNAL_INFO = {
     "secret": ("Message wording", "Nobody real ever needs your OTP, PIN or password. Not even the bank."),
     "apk_text": ("Message wording", "A message telling you to install an app is a common way to take over phones."),
     "phone": ("Sender / contact", "Banks text from short sender IDs (like AX-SBIINB), not 10-digit mobile numbers or WhatsApp."),
+    "feed": ("Known lists", "If a link is already on a phishing list, the page has fooled people before. Never type anything into it."),
     "brand": ("Message wording", "Scams name a big brand to look trustworthy. Check on the brand's own app instead."),
 }
 SENDER_TIP = "Check who sent it: real banks and couriers text from short sender IDs (like AX-SBIINB), not a personal mobile number."
