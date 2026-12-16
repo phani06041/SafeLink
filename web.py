@@ -701,7 +701,7 @@ def _demo_video() -> str:
               '<video controls playsinline preload="none" poster="/static/demo/safelink-demo-poster.jpg">'
               '<source src="/static/demo/safelink-demo.mp4" type="video/mp4"></video>')
     return ('<section class="block" id="demo"><div class="sechead"><div><div class="eyebrow">Demo</div>'
-            '<h2>See it catch a scam in <em>70 seconds</em></h2></div>'
+            '<h2>See it catch a <em>scam</em></h2></div>'
             '<p>Real checks on the live site: a phishing link opened in a Luxor VM, the verdict, and the same answer on ASI:One.</p></div>'
             f'<div class="demo-frame">{player}</div></section>')
 
