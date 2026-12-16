@@ -60,9 +60,23 @@ with sync_playwright() as p:
     page.on("download", lambda d: out.__setitem__("download", d.suggested_filename))
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=budget_ms)
-        page.wait_for_timeout(1500)
     except Exception as e:
         out["error"] = type(e).__name__ + ": " + str(e)[:200]
+    # Give the page time to paint before the screenshot: wait for 'load', then until it shows text or images.
+    deadline = t0 + budget_ms / 1000.0
+    try:
+        page.wait_for_load_state("load", timeout=max(500, int((deadline - time.time() - 1.5) * 1000)))
+    except Exception:
+        pass
+    painted = "() => !!document.body && (document.body.innerText.trim().length > 20 || document.images.length > 0)"
+    while time.time() < deadline - 1.2:
+        try:
+            if page.evaluate(painted):
+                break
+        except Exception:
+            pass
+        page.wait_for_timeout(300)
+    page.wait_for_timeout(700)
     try:
         out["final_url"] = page.url
         out["title"] = page.title()[:200]
@@ -155,6 +169,7 @@ def probe(url: str, *, budget_ms: int = 8000) -> dict:
     timings["create_s"] = round(time.time() - t, 2)
     try:
         t = time.time()
+        sb.fs.write_text(f"{HOME}/probe.py", PROBE_SCRIPT)  # always the current script, even on an older snapshot
         res = sb.exec(f"{VENV}/bin/python", f"{HOME}/probe.py", url, str(budget_ms),
                       timeout=budget_ms / 1000 + 12, max_output_bytes=200000)
         timings["exec_s"] = round(time.time() - t, 2)
