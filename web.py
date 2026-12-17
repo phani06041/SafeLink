@@ -299,6 +299,30 @@ def _ago(ts) -> str:
     return "just now" if d < 60 else f"{d // 60} min ago" if d < 3600 else f"{d // 3600} h ago" if d < 86400 else f"{d // 86400} days ago"
 
 
+def _recovery_html(v: str | None, cls: str) -> str:
+    """'What happened?' recovery steps, matched to what the person actually did (tester feedback, SL-1046)."""
+    if v == "NO RED FLAGS":
+        return ('<section class="card help ok"><h2>Opened it already?</h2><p>Nothing to do: we found no signs of a scam on this page. '
+                'Still, never share an OTP, PIN or card number with anyone who asks for it in a message.</p></section>')
+    opt = lambda title, steps: ('<details class="what"><summary>' + title + '</summary><ol>'
+                                + ''.join('<li>' + x + '</li>' for x in steps) + '</ol></details>')
+    return (f'<section class="card help {cls}"><h2>Already tapped it? What happened?</h2>'
+            '<p class="muted small">Pick the one that matches. Each opens its own steps.</p>'
+            + opt("I only opened the page", [
+                "Close the tab. Opening a page alone usually doesn't take money.",
+                "Don't type anything into it, and don't install any app it offers.",
+                "If a file or app (.apk) downloaded, delete it without opening it."])
+            + opt("I shared an OTP or code", [
+                "Call your bank right away on the number printed on your card and tell them a code was shared.",
+                "Call <a href=\"tel:1930\"><b>1930</b></a> (Cyber Crime helpline). The first hour matters most.",
+                "If it was a login code, change that account's password now."])
+            + opt("I entered card, bank or UPI details", [
+                "Block the card or freeze UPI in your bank app, or call the number printed on your card.",
+                "Call <a href=\"tel:1930\"><b>1930</b></a> and report at <a href=\"https://cybercrime.gov.in\">cybercrime.gov.in</a>.",
+                "Check your recent transactions and keep screenshots of the message and the page."])
+            + '</section>')
+
+
 @app.get("/c/{check_id}", response_class=HTMLResponse)
 def check_page(check_id: int, request: Request):
     r = check.public_view(store.get_check(check_id))
@@ -365,12 +389,7 @@ def check_page(check_id: int, request: Request):
   </section>
   {shot}
 </div>
-<section class="card help {cls}">
-  <h2>Already tapped it or typed something?</h2>
-  <ol><li>Call your bank on the number printed on your card and block it.</li>
-  <li>Call <a href="tel:1930"><b>1930</b></a> (Cyber Crime helpline) or report at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>.</li>
-  <li>Report the SMS on <a href="https://sancharsaathi.gov.in">Sanchar Saathi (Chakshu)</a>.</li></ol>
-</section>
+{_recovery_html(v, cls)}
 <div class="actions">
   <a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>
   <a class="btn ghost" href="/">Check another link</a>
@@ -484,6 +503,7 @@ font-size:.8rem;width:230px;box-shadow:0 20px 40px rgba(0,0,0,.5)}.showcase .cap
 #topprog{position:fixed;left:0;right:0;top:0;z-index:999;background:#15130f;border-bottom:1px solid var(--line2);padding:8px 14px 10px;font-size:.85rem;color:var(--text,#eee);cursor:pointer;transform:translateY(-110%);transition:transform .25s}
 #topprog.on{transform:none}#topprog span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #topprog i{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s}
+.what{margin:8px 0;border:1px solid var(--line2);border-radius:10px;padding:8px 12px}.what summary{cursor:pointer;font-weight:600}.what ol{margin:8px 0 2px;padding-left:20px}.what li{margin:4px 0}
 .rblock{margin-top:16px;padding:14px 16px;border:1px solid rgba(255,90,90,.35);border-radius:12px;background:rgba(255,90,90,.06)}
 .rblock h3{margin:0 0 8px}.rblock ol{margin:0;padding-left:20px}.rblock li{margin:6px 0;font-size:.92rem}.rblock a{color:var(--gold)}
 .psteps{list-style:none;padding:0;margin:10px 0}.psteps li{padding:5px 0 5px 26px;position:relative;color:var(--dim);font-size:.92rem}

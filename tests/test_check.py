@@ -253,3 +253,20 @@ def test_gone_unbranded_link_stays_couldnt_open(fake):
     fake["dns"] = None
     r = run("https://this-does-not-exist-12345.com")
     assert r["verdict"] == rules.UNKNOWN
+
+
+def test_report_page_recovery_matches_verdict(fake):
+    # Tester feedback (SL-1046): a clean wikipedia.org report told people to block their bank card.
+    from fastapi.testclient import TestClient
+    import web
+    fake["probe"] = {"final_url": "https://www.wikipedia.org/", "hops": [{"url": "https://www.wikipedia.org/", "status": 200}],
+                     "title": "Wikipedia", "text": "The Free Encyclopedia", "fields": [], "screenshot": True,
+                     "screenshot_b64": "/9j/AA==", "session_id": "s"}
+    fake["age"] = 9000
+    safe = run("https://www.wikipedia.org")
+    html = TestClient(web.app).get(f"/c/{safe['id']}").text
+    assert "Nothing to do" in html and "block" not in html.split("Opened it already?")[1][:400].lower()
+    fake["dns"] = None
+    scam = run("Your HDFC KYC expired, account blocked today https://hdfc-kyc-update.top/login")
+    html = TestClient(web.app).get(f"/c/{scam['id']}").text
+    assert "I shared an OTP or code" in html and "I only opened the page" in html
