@@ -20,7 +20,7 @@ VERSIONS = [
                     "Copy warning and Warn family on WhatsApp on every result and every report.",
                     "This Progress page, with a wall of all 18 tester notes that flip to show what changed.",
                     "A Festive vibes button: Christmas, New Year or Sankranthi. The calm look stays the default."],
-        "commits": [],
+        "commits": ["d082a25", "b98207a", "f9c1931"],
     },
     {
         "v": "v7", "when": "Thu 17 Dec, 12:35",
