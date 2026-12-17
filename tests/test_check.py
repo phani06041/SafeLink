@@ -270,3 +270,10 @@ def test_report_page_recovery_matches_verdict(fake):
     scam = run("Your HDFC KYC expired, account blocked today https://hdfc-kyc-update.top/login")
     html = TestClient(web.app).get(f"/c/{scam['id']}").text
     assert "I shared an OTP or code" in html and "I only opened the page" in html
+
+
+def test_progress_page_lists_versions_and_links_commits():
+    from fastapi.testclient import TestClient
+    import web
+    html = TestClient(web.app).get("/progress").text
+    assert "How SafeLink got" in html and "v6" in html and "github.com/phani06041/SafeLink/commit/956fdeb" in html

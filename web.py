@@ -9,7 +9,7 @@ import time
 
 import asyncio
 import re
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
-from safelink import check, rules, sandbox, store
+from safelink import check, progress, rules, sandbox, store
 
 app = FastAPI(title="SafeLink")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -392,6 +392,7 @@ def check_page(check_id: int, request: Request):
 {_recovery_html(v, cls)}
 <div class="actions">
   <a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>
+  <button type="button" class="btn copy" data-t="{_esc(unquote(share))}" onclick="(async b=>{{try{{await navigator.clipboard.writeText(b.dataset.t)}}catch(e){{}}b.textContent='Warning copied'}})(this)">Copy warning</button>
   <a class="btn ghost" href="/">Check another link</a>
 </div>
 <p class="muted small">{_esc(how)} · SafeLink never stores or shows the part of a link after "?".</p>"""
@@ -552,6 +553,15 @@ footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:v
 .grid2,.resgrid{grid-template-columns:1fr}.hero-v{flex-direction:column;text-align:center}.phone{margin:0 auto}.box{flex-direction:column}.box button{padding:14px}
 .flow{grid-template-columns:1fr}.flow div{border-right:0}.showcase .tagv{left:-6px}.showcase .cap{right:-6px}}
 """
+CSS += progress.CSS + r"""
+#pin{position:fixed;left:0;right:0;top:0;z-index:998;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:.92rem;color:#fff;background:#55524b;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(-110%);transition:transform .25s}
+#pin.on{transform:none}#pin.scam{background:#b3363a}#pin.sus{background:#a8701c}#pin.ok{background:#22784e}
+#pin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pin button{flex:none;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;cursor:pointer}
+.btn.copy{background:transparent;color:var(--ink)!important;border:1px solid var(--line2)}
+#out{scroll-margin-top:80px}
+@media (max-width:640px){#pin{font-size:.84rem;padding:9px 10px}#pin .why{display:none}}
+"""
 
 
 def _shell(title: str, body: str, og_image: str | None = None) -> str:
@@ -564,7 +574,7 @@ def _shell(title: str, body: str, og_image: str | None = None) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}</style></head>
 <body><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
-<div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/radar/">Family Radar</a>
+<div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/progress">Progress</a><a href="/radar/">Family Radar</a>
 <a href="https://github.com/phani06041/SafeLink">Code</a><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
 {body}
 <footer><span class="credits">Built for Merry Shipmas 2026 — Fetch.ai × Shelled AI × Luxor Agent Cloud.<br>Family Radar built with Shelled AI. Agent code: <a href="https://github.com/phani06041/SafeLink">github.com/phani06041/SafeLink</a> · Agent profile: <a href="{AGENTVERSE_PROFILE}">Agentverse</a></span>
@@ -680,10 +690,24 @@ const REPORT_BLOCK=`<div class="rblock"><h3>Report and block it</h3><ol>
  <li><b>Block the sender</b> and delete the message. Don't reply, not even "STOP".</li>
  <li><b>Report it to the government:</b> <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Sanchar Saathi → Chakshu</a> (takes 2 minutes, helps get the number cut off).</li>
  <li><b>Lost money or shared an OTP?</b> Call <a href="tel:1930">1930</a> right away, then report at <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a>. The first hour matters most.</li></ol></div>`;
+function warnText(r){const d=r.domain?String(r.domain).split('/')[0]:'this message',url=r.id?location.origin+'/c/'+r.id:location.origin;
+  if(r.verdict==='SCAM')return '⚠️ Scam alert: don\'t open '+d+'. '+(r.summary||'')+' Checked by SafeLink: '+url;
+  if(r.verdict==='SUSPICIOUS')return '⚠️ Careful with '+d+'. '+(r.summary||'')+' Checked by SafeLink: '+url;
+  if(r.verdict==='NO RED FLAGS')return '✅ SafeLink found no red flags on '+d+'. Still, never share an OTP or PIN. Report: '+url;
+  return 'SafeLink couldn\'t open '+d+'. Treat it as unsafe until you know who sent it. '+url}
+async function copyWarn(r,btn){const t=warnText(r);try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
+  if(btn){const o=btn.dataset.o||btn.textContent;btn.dataset.o=o;btn.textContent='Warning copied';setTimeout(()=>btn.textContent=o,2200)}}
+const PINTXT={SCAM:"Don't open it",SUSPICIOUS:"Don't type anything into it",'NO RED FLAGS':'No red flags found'};
+function pin(r){let b=$('#pin');if(!b){b=document.createElement('div');b.id='pin';b.setAttribute('role','status');document.body.appendChild(b)}
+  if(!r){b.classList.remove('on');return}
+  const v=r.verdict,d=r.domain?String(r.domain).split('/')[0]:'this message';
+  b.className=CLS[v]||'unk';b.innerHTML='<span>'+(ICON[v]||'❔')+' '+esc(v||"COULDN'T OPEN")+': '+esc(d)+'. '+esc(PINTXT[v]||'Treat it as unsafe')+'</span><button type="button" class="why">See why</button><button type="button" class="cp">Copy warning</button><button type="button" class="x" aria-label="Close">×</button>';
+  b.querySelector('.why').onclick=()=>out.scrollIntoView({behavior:'smooth',block:'start'});b.querySelector('.cp').onclick=e=>copyWarn(r,e.target);b.querySelector('.x').onclick=()=>b.classList.remove('on');
+  void b.offsetWidth;b.classList.add('on')}
 let ptimer=null;
 function topbar(on,label,pct){let b=$('#topprog');if(!b){b=document.createElement('div');b.id='topprog';b.innerHTML='<i></i><span></span>';b.onclick=()=>out.scrollIntoView({behavior:'smooth',block:'center'});document.body.appendChild(b)}
   b.classList.toggle('on',!!on);if(label!=null)b.querySelector('span').textContent=label;if(pct!=null)b.querySelector('i').style.width=pct+'%'}
-function startProgress(){const t0=performance.now();
+function startProgress(){const t0=performance.now();pin(null);
   out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>Checking safely…</b><span class="muted small" id="pel">0.0 s</span></div>
    <div class="pbar"><i id="pfill"></i></div><ol class="psteps">${STEPS.map(s=>'<li>'+s[1]+'</li>').join('')}</ol>
    <p class="muted small">Usually 6 to 12 seconds. The page never runs on your device.</p></div>`;
@@ -694,7 +718,9 @@ function startProgress(){const t0=performance.now();
     topbar(1,`Step ${cur+1} of ${STEPS.length}: ${STEPS[cur][1]} · ${e.toFixed(0)} s`,Math.min(95,100*(1-Math.exp(-e/5))))},100)}
 function show(r){
   clearInterval(ptimer);topbar(0,null,100);const bt=$('#f button');if(bt)bt.textContent='Check it';
-  const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
+  const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';pin(r);
+  const share=`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(warnText(r))}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
+  setTimeout(()=>{const c=$('#cpw');if(c)c.onclick=e=>copyWarn(r,e.target)},0);
   const sig=r.signals||[];
   const reasons=sig.length?sig.map(x=>'<li><span class="pts">+'+x.points+'</span><span><span class="area">'+esc(x.area)+'</span>'+esc(x.reason)+'</span></li>').join('')
     :(r.reasons||[]).map(x=>'<li><span class="dot"></span>'+esc(x)+'</li>').join('');
@@ -704,7 +730,7 @@ function show(r){
   const tips=tl.length?'<div class="tips"><h3>Next time, look for</h3><ul>'+tl.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}${rb}
-   <p class="muted small">No link found, so only the words were checked.</p></div>`;return}
+   <div class="actions">${share}</div><p class="muted small">No link found, so only the words were checked.</p></div>`;out.scrollIntoView({behavior:'smooth',block:'start'});return}
   out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <p class="sumline">${esc(r.summary||'')}</p>
    <h2 class="domain" style="font-size:2rem">${esc(r.domain)}${r.final_domain&&r.final_domain!==r.domain?' <span class="muted" style="font-size:1.1rem">→ '+esc(r.final_domain)+'</span>':''}</h2>
@@ -712,7 +738,7 @@ function show(r){
    ${(r.good||[]).length?'<h3>Good signs</h3><ul class="goods">'+r.good.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':''}
    ${r.note?'<p class="muted small">'+esc(r.note)+'</p>':''}
    ${r.real_site?'<p class="real">✔ Real site: <b>'+esc(r.real_site)+'</b></p>':''}
-   <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a><span class="muted small" style="align-self:center">${esc(r.ref)} · ${esc(r.seconds)} s${r.isolated_vm?' · opened in a Luxor VM':''}</span></div></div>
+   <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a>${share}<span class="muted small" style="align-self:center">${esc(r.ref)} · ${esc(r.seconds)} s${r.isolated_vm?' · opened in a Luxor VM':''}</span></div></div>
    ${r.screenshot_url?`<img src="${esc(rel(r.screenshot_url))}" alt="screenshot">`:''}</div></div>`;
   out.scrollIntoView({behavior:'smooth',block:'start'});
   loadCounters();loadRecent();loadPowerups();
@@ -772,6 +798,12 @@ def _demo_video() -> str:
             '<h2>See it catch a <em>scam</em></h2></div>'
             '<p>Real checks on the live site: a phishing link opened in a Luxor VM, the verdict, and the same answer on ASI:One.</p></div>'
             f'<div class="demo-frame">{player}</div></section>')
+
+
+@app.get("/progress", response_class=HTMLResponse)
+def progress_page(request: Request):
+    _count_visit(request, "progress")
+    return _shell("Progress: how SafeLink got here", progress.page_html())
 
 
 @app.get("/", response_class=HTMLResponse)
