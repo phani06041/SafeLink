@@ -301,3 +301,15 @@ def test_site_is_calm_by_default_and_festive_on_request():
     assert 'id="gsnow"' in c.get("/").text and 'data-theme="xmas"' in c.get("/c/999999").text
     c.cookies.set("sl_theme", "<script>")
     assert 'data-theme="calm"' in c.get("/progress").text
+
+
+def test_nudges_point_to_progress_and_pip_only_in_calm():
+    from fastapi.testclient import TestClient
+    import web
+    c = TestClient(web.app)
+    home = c.get("/").text
+    assert 'class="newpill"' in home and 'id="pstrip"' in home and 'id="pip"' in home
+    assert 'id="pip"' in c.get("/progress").text
+    c.cookies.set("sl_theme", "xmas")
+    xm = c.get("/").text
+    assert 'class="newpill"' in xm and 'id="pip"' not in xm

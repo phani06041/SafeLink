@@ -290,6 +290,7 @@ HILLS = ('<div class="hills" aria-hidden="true"><svg viewBox="0 0 1440 160" pres
 
 HERO = """<section class="hero">
   <div>
+    <!--NEWPILL-->
     <p class="today">✨ <span id="today">–</span> here today</p>
     <h1>Don't open<br class="dk"> that link.<em>We'll unwrap it<br class="dk"> for you.</em></h1>
     <p class="lead">SafeLink opens it inside a sealed cloud computer, far from your phone, and tells you in seconds

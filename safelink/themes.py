@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from . import festive
+from . import art, festive
 
 THEMES = ("calm", "xmas", "newyear", "sankranthi")
 COOKIE = "sl_theme"
@@ -90,6 +90,14 @@ def scene(theme: str, home: bool = False) -> str:
     inner = {"xmas": "" if home else f'<div class="sc sc-xmas">{festive.SCENE}</div>',
              "newyear": NY_SCENE, "sankranthi": SK_SCENE}.get(theme, "")
     return f'<div class="tscene" aria-hidden="true">{inner}</div>' if inner else ""
+
+
+def pip_html() -> str:
+    """Pip the owl, who peeks in once (calm look only) and offers this season's festive look."""
+    return ('<div class="pip" id="pip" hidden><div class="bub" role="dialog" aria-labelledby="pipT"><b id="pipT">Psst, festive vibes?</b>'
+            '<span id="pipMsg">I can dress SafeLink up for Christmas. Your checks work the same.</span><div class="row">'
+            '<button type="button" class="go" id="pipGo">Try Christmas</button><button type="button" class="no" id="pipNo">Maybe later</button>'
+            f'</div></div><button type="button" class="owl-w" id="pipOwl" aria-label="Change the look">{art.owl()}</button></div>')
 
 
 def greet(theme: str) -> str:
@@ -177,6 +185,40 @@ html[data-theme=sankranthi] .sw{border-color:rgba(0,0,0,.12)}
 .kfly{transform-box:fill-box;transform-origin:50% 0;animation:kfly 6s ease-in-out infinite}.k2{animation-delay:-2s}.k3{animation-delay:-4s}.k4{animation-delay:-1s}
 @keyframes kfly{0%,100%{translate:0 0;rotate:-3deg}50%{translate:10px -14px;rotate:4deg}}
 
+
+/* ================= nudges ================= */
+.newpill{display:inline-flex;align-items:center;gap:10px;margin:0 0 14px;padding:5px 12px 5px 5px;border:1px solid var(--line2);border-radius:999px;
+color:var(--ink)!important;font-size:.86rem;text-decoration:none!important;background:rgba(217,178,111,.06);transition:border-color .2s}
+.newpill:hover{border-color:var(--gold)}
+.newpill .np-tag{background:var(--gold);color:#16120a;font-weight:800;font-size:.72rem;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.newpill .np-go{color:var(--gold2);font-weight:600;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.newpill .np-short{display:none}
+html[data-theme=sankranthi] .newpill .np-tag{color:#FFF4E2}
+.pnudge{display:flex;align-items:center;gap:16px;margin:18px 0 0;padding:14px 16px;border:1px dashed var(--line2);border-radius:14px;
+color:var(--ink)!important;text-decoration:none!important;transition:border-color .2s}
+.pnudge:hover{border-color:var(--gold)}
+.pn-cards{position:relative;flex:0 0 64px;height:46px}
+.pn-cards i{position:absolute;left:8px;top:6px;width:48px;height:34px;border-radius:3px;background:#F3EBDA;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.pn-cards i:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;border-radius:3px 3px 0 0;
+background:repeating-linear-gradient(135deg,#C8323F 0 5px,#F3EBDA 5px 8px,#2D55B4 8px 13px,#F3EBDA 13px 16px)}
+.pn-cards i:nth-child(1){transform:rotate(-12deg) translate(-6px,2px)}.pn-cards i:nth-child(2){transform:rotate(6deg) translate(6px,-2px)}
+.pn-cards i:nth-child(3){transform:rotate(-2deg)}.pn-cards i:nth-child(3):after{content:"";position:absolute;right:5px;top:8px;width:9px;height:11px;background:#1F7A43}
+.pnudge b{display:block}.pnudge small{color:var(--mute)}.pnudge .go{margin-left:auto;color:var(--gold2);font-weight:600;font-size:.9rem;white-space:nowrap}
+.pip{position:fixed;right:22px;bottom:0;z-index:50;display:flex;align-items:flex-end;gap:10px;transform:translateY(115%);
+transition:transform .65s cubic-bezier(.2,1.25,.4,1)}
+.pip.on{transform:none}.pip[hidden]{display:none}
+.pip .owl-w{width:124px;transform:translateY(8%);background:none;border:0;padding:0;cursor:pointer;filter:drop-shadow(0 10px 20px rgba(0,0,0,.4))}
+.pip .owl-w svg{width:100%;height:auto;display:block}
+.pip .bub{margin-bottom:86px;width:270px;background:#FFF8EA;color:#2B1B12;border-radius:18px 18px 4px 18px;padding:14px 16px;
+box-shadow:0 18px 40px rgba(0,0,0,.45);font-size:.88rem;line-height:1.4}
+.pip .bub b{display:block;font-family:var(--serif);font-weight:400;font-size:1.3rem;line-height:1.1;margin-bottom:4px}
+.pip .row{display:flex;gap:8px;margin-top:10px}
+.pip .row button{white-space:nowrap;font:inherit;font-size:.8rem;font-weight:700;border-radius:999px;padding:7px 12px;cursor:pointer;border:0}
+.pip .row .go{background:#C8323F;color:#fff}.pip .row .no{background:transparent;color:#7A6447;border:1px solid rgba(122,90,46,.3)}
+.pip button:focus-visible{outline:3px solid #D9B26F;outline-offset:2px}
+@media (max-width:860px){.newpill .np-long{display:none}.newpill .np-short{display:inline}.pnudge{flex-wrap:wrap}.pnudge .go{margin-left:80px}
+.pip{right:8px}.pip .owl-w{width:92px}.pip .bub{width:206px;margin-bottom:64px;padding:12px 13px;font-size:.84rem}.pip .row button{padding:7px 9px;font-size:.76rem}}
+@media (prefers-reduced-motion:reduce){.pip{transition:none}}
 @media (max-width:860px){.vbtn span{display:none}.vbtn{padding:8px}.vmenu{right:-60px}}
 @media (prefers-reduced-motion:reduce){.kfly,.twk{animation:none!important}#tsnow,.sc-newyear canvas{display:none!important}}
 """.replace("%THOR%", THOR)
@@ -187,14 +229,32 @@ JS = r"""<script>
 (function(){
 const H=document.documentElement,t=H.dataset.theme||'calm',btn=document.getElementById('vbtn'),menu=document.getElementById('vmenu');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const go=x=>{document.cookie='sl_theme='+x+';path=/;max-age=31536000;samesite=lax';location.reload()};
 if(btn&&menu){
   const close=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false')};
   btn.addEventListener('click',e=>{e.stopPropagation();const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',String(o));if(o)(menu.querySelector('button.on')||menu.querySelector('button')).focus()});
-  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const x=b.dataset.t;if(x===t){close();return}
-    document.cookie='sl_theme='+x+';path=/;max-age=31536000;samesite=lax';location.reload()});
+  menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const x=b.dataset.t;if(x===t){close();return}go(x)});
   document.addEventListener('click',()=>{if(!menu.hidden)close()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){close();btn.focus()}});
 }
+/* the postcard strip under every result on the home page */
+const out=document.getElementById('out'),tp=document.getElementById('pstrip');
+if(out&&tp)new MutationObserver(()=>{const a=out.querySelector('.result .actions');if(a&&!out.querySelector('.pnudge'))a.insertAdjacentHTML('afterend',tp.innerHTML)}).observe(out,{childList:true});
+/* Pip offers this season's look once, in the calm look only */
+const pip=document.getElementById('pip');
+if(pip&&t==='calm'){let seen=false;try{seen=localStorage.getItem('sl-pip')==='1'}catch(e){}
+  const d=new Date(),m=d.getMonth()+1,day=d.getDate();
+  const pt=(m===12&&day<=26)?'xmas':((m===12&&day>=27)||(m===1&&day<=7))?'newyear':(m===1&&day<=18)?'sankranthi':null;
+  if(!seen&&pt){const NM={xmas:'Christmas',newyear:'New Year',sankranthi:'Sankranthi'};
+    document.getElementById('pipMsg').textContent='I can dress SafeLink up for '+NM[pt]+'. Your checks work the same.';
+    document.getElementById('pipGo').textContent='Try '+NM[pt];
+    const done=()=>{try{localStorage.setItem('sl-pip','1')}catch(e){}pip.classList.remove('on');setTimeout(()=>{pip.hidden=true},500)};
+    const timer=setTimeout(()=>{if(document.querySelector('#topprog.on,#pin.on'))return;pip.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>pip.classList.add('on')))},6000);
+    document.getElementById('pipGo').onclick=()=>{done();go(pt)};
+    document.getElementById('pipNo').onclick=done;
+    document.getElementById('pipOwl').onclick=e=>{e.stopPropagation();done();if(btn)btn.click()};
+    const f=document.getElementById('f');if(f)f.addEventListener('submit',()=>{clearTimeout(timer);if(!pip.hidden)done()});
+  }}
 const nc=document.getElementById('nycount');
 if(nc){const now=new Date(),ny=new Date(now.getFullYear()+1,0,1),d=Math.ceil((ny-now)/864e5);
   nc.textContent=(now.getMonth()===0&&now.getDate()<8)?'Happy New Year from SafeLink':(d>1?ny.getFullYear()+' is '+d+' days away':ny.getFullYear()+' is a day away')}

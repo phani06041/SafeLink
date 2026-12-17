@@ -395,6 +395,7 @@ def check_page(check_id: int, request: Request):
   <button type="button" class="btn copy" data-t="{_esc(unquote(share))}" onclick="(async b=>{{try{{await navigator.clipboard.writeText(b.dataset.t)}}catch(e){{}}b.textContent='Warning copied'}})(this)">Copy warning</button>
   <a class="btn ghost" href="/">Check another link</a>
 </div>
+{progress.strip_html()}
 <p class="muted small">{_esc(how)} · SafeLink never stores or shows the part of a link after "?".</p>"""
     return HTMLResponse(_shell(f"{v} · {r['domain']}", body, og_image=r["screenshot_url"], theme=_theme(request)))
 
@@ -569,7 +570,7 @@ def _theme(request: Request) -> str:
     return themes.pick(request.cookies.get(themes.COOKIE))
 
 
-def _shell(title: str, body: str, og_image: str | None = None, theme: str = "calm", home: bool = False) -> str:
+def _shell(title: str, body: str, og_image: str | None = None, theme: str = "calm", home: bool = False, pip: bool = False) -> str:
     og = f'<meta property="og:image" content="{_esc(og_image)}">' if og_image else \
         '<meta property="og:image" content="/static/banner.png">'
     theme = themes.pick(theme)
@@ -577,6 +578,11 @@ def _shell(title: str, body: str, og_image: str | None = None, theme: str = "cal
     telugu = "&family=Noto+Sans+Telugu" if theme == "sankranthi" else ""
     body = body.replace("<!--GREET-->", themes.greet(theme))
     snow = themes.SNOW_CANVAS if theme == "xmas" else ""
+    body = body.replace("<!--NEWPILL-->", progress.newpill_html())
+    if home:
+        body += f'<template id="pstrip">{progress.strip_html()}</template>'
+    if pip and theme == "calm":
+        body += themes.pip_html()
     return f"""<!doctype html><html lang="en" data-theme="{theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{_esc(title)} · SafeLink</title>
 <link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="{themes.THEME_COLOR[theme]}">
@@ -594,6 +600,7 @@ def _shell(title: str, body: str, og_image: str | None = None, theme: str = "cal
 HOME = r"""
 <section class="hero">
   <div>
+    <!--NEWPILL-->
     <div class="eyebrow"><span class="live"></span><span id="today">–</span> here today</div>
     <h1>Don't tap it.<br><em>Paste it.</em></h1>
     <p class="lead">SafeLink opens suspicious links in a throwaway cloud browser, far away from your phone, and tells you
@@ -815,7 +822,7 @@ def _demo_video() -> str:
 def progress_page(request: Request):
     _count_visit(request, "progress")
     theme = _theme(request)
-    return _shell("Progress: how SafeLink got here", progress.page_html(theme), theme=theme)
+    return _shell("Progress: how SafeLink got here", progress.page_html(theme), theme=theme, pip=True)
 
 
 # The Christmas home page: the snow-globe design (festive.py) around the same counters, recent catches and sections.
@@ -842,4 +849,4 @@ def home(request: Request):
     theme = _theme(request)
     page = FESTIVE_HOME if theme == "xmas" else HOME
     return _shell("Check a suspicious link without opening it", page.replace("<!--DEMO_VIDEO-->", _demo_video(), 1),
-                  theme=theme, home=True)
+                  theme=theme, home=True, pip=True)

@@ -377,6 +377,24 @@ CSS = r"""
 @media (max-width:520px){.pstats{grid-template-columns:1fr 1fr}.pstats div:nth-child(3){border-right:1px solid var(--line)}.pstats div:nth-child(2n){border-right:0}.score,.works{grid-template-columns:1fr}}
 """
 
+
+_CHEV = ('<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 2l4 4-4 4" fill="none" '
+         'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+
+
+def newpill_html() -> str:
+    """The "New in v8" pill above the home headline, pointing at the tester notes."""
+    return (f'<a class="newpill" href="/progress#notes"><span class="np-tag">New in {VERSIONS[0]["v"]}</span>'
+            f'<span class="np-long">All {NOTES_TOTAL} tester notes, answered</span><span class="np-short">{NOTES_TOTAL} notes answered</span>'
+            f'<span class="np-go">See progress{_CHEV}</span></a>')
+
+
+def strip_html() -> str:
+    """The postcard strip shown under every check result."""
+    return (f'<a class="pnudge" href="/progress#notes"><span class="pn-cards" aria-hidden="true"><i></i><i></i><i></i></span>'
+            f'<span><b>Made better by {NOTES_TOTAL} testers</b><small>See every note and what changed, version by version</small></span>'
+            f'<span class="go">See progress</span></a>')
+
 CSS += WALL_CSS
 
 
