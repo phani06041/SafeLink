@@ -277,3 +277,27 @@ def test_progress_page_lists_versions_and_links_commits():
     import web
     html = TestClient(web.app).get("/progress").text
     assert "How SafeLink got" in html and "v6" in html and "github.com/phani06041/SafeLink/commit/956fdeb" in html
+
+
+def test_progress_wall_shows_every_tester_note():
+    from fastapi.testclient import TestClient
+    import web
+    from safelink import progress
+    html = TestClient(web.app).get("/progress").text
+    assert len(progress.NOTES) == progress.NOTES_TOTAL
+    assert html.count('class="pc"') == progress.NOTES_TOTAL and html.count('class="rc"') == progress.NOTES_TOTAL
+    assert "Fixed in v8" in html and "Thanks, @liu-5" in html
+
+
+def test_site_is_calm_by_default_and_festive_on_request():
+    from fastapi.testclient import TestClient
+    import web
+    c = TestClient(web.app)
+    calm = c.get("/progress").text
+    assert 'data-theme="calm"' in calm and "Festive vibes?" in calm and 'id="gsnow"' not in c.get("/").text
+    c.cookies.set("sl_theme", "sankranthi")
+    assert 'data-theme="sankranthi"' in c.get("/progress").text and "సంక్రాంతి" in c.get("/progress").text
+    c.cookies.set("sl_theme", "xmas")
+    assert 'id="gsnow"' in c.get("/").text and 'data-theme="xmas"' in c.get("/c/999999").text
+    c.cookies.set("sl_theme", "<script>")
+    assert 'data-theme="calm"' in c.get("/progress").text

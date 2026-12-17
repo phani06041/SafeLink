@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
-from safelink import check, progress, rules, sandbox, store
+from safelink import art, check, festive, progress, rules, sandbox, store, themes
 
 app = FastAPI(title="SafeLink")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -328,11 +328,11 @@ def check_page(check_id: int, request: Request):
     r = check.public_view(store.get_check(check_id))
     if not r:
         return HTMLResponse(_shell("Not found", '<section class="card"><h2>No such check.</h2>'
-                                   '<p><a class="btn" href="/">Check a link</a></p></section>'), status_code=404)
+                                   '<p><a class="btn" href="/">Check a link</a></p></section>', theme=_theme(request)), status_code=404)
     if r["status"] != "done":
         return HTMLResponse(_shell("Checking…", '<section class="card center"><div class="spinner"></div>'
                                    '<h2>Still checking…</h2><p class="muted">This page refreshes itself.</p></section>'
-                                   '<script>setTimeout(()=>location.reload(),2500)</script>'))
+                                   '<script>setTimeout(()=>location.reload(),2500)</script>', theme=_theme(request)))
     _count_visit(request, f"c/{check_id}")
     views = store.page_views(f"c/{check_id}") + 1
     v = r["verdict"] or "COULDN'T OPEN"
@@ -396,7 +396,7 @@ def check_page(check_id: int, request: Request):
   <a class="btn ghost" href="/">Check another link</a>
 </div>
 <p class="muted small">{_esc(how)} · SafeLink never stores or shows the part of a link after "?".</p>"""
-    return HTMLResponse(_shell(f"{v} · {r['domain']}", body, og_image=r["screenshot_url"]))
+    return HTMLResponse(_shell(f"{v} · {r['domain']}", body, og_image=r["screenshot_url"], theme=_theme(request)))
 
 
 CSS = r"""
@@ -553,7 +553,7 @@ footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:v
 .grid2,.resgrid{grid-template-columns:1fr}.hero-v{flex-direction:column;text-align:center}.phone{margin:0 auto}.box{flex-direction:column}.box button{padding:14px}
 .flow{grid-template-columns:1fr}.flow div{border-right:0}.showcase .tagv{left:-6px}.showcase .cap{right:-6px}}
 """
-CSS += progress.CSS + r"""
+CSS += themes.CSS + progress.CSS + r"""
 #pin{position:fixed;left:0;right:0;top:0;z-index:998;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:.92rem;color:#fff;background:#55524b;box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(-110%);transition:transform .25s}
 #pin.on{transform:none}#pin.scam{background:#b3363a}#pin.sus{background:#a8701c}#pin.ok{background:#22784e}
 #pin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -564,21 +564,31 @@ CSS += progress.CSS + r"""
 """
 
 
-def _shell(title: str, body: str, og_image: str | None = None) -> str:
+def _theme(request: Request) -> str:
+    """Calm unless the visitor picked a festive look with the Festive vibes button (kept in a cookie)."""
+    return themes.pick(request.cookies.get(themes.COOKIE))
+
+
+def _shell(title: str, body: str, og_image: str | None = None, theme: str = "calm", home: bool = False) -> str:
     og = f'<meta property="og:image" content="{_esc(og_image)}">' if og_image else \
         '<meta property="og:image" content="/static/banner.png">'
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+    theme = themes.pick(theme)
+    extra_css = festive.CSS if theme == "xmas" else ""
+    telugu = "&family=Noto+Sans+Telugu" if theme == "sankranthi" else ""
+    body = body.replace("<!--GREET-->", themes.greet(theme))
+    snow = themes.SNOW_CANVAS if theme == "xmas" else ""
+    return f"""<!doctype html><html lang="en" data-theme="{theme}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{_esc(title)} · SafeLink</title>
-<link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="#0a0b0f">
+<link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="{themes.THEME_COLOR[theme]}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}</style></head>
-<body><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800{telugu}&display=swap" rel="stylesheet">
+<meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}{extra_css}</style></head>
+<body><div class="wrap">{themes.scene(theme, home)}<nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
 <div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/progress">Progress</a><a href="/radar/">Family Radar</a>
-<a href="https://github.com/phani06041/SafeLink">Code</a><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
+<a href="https://github.com/phani06041/SafeLink">Code</a>{themes.picker(theme)}<a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
 {body}
 <footer><span class="credits">Built for Merry Shipmas 2026 — Fetch.ai × Shelled AI × Luxor Agent Cloud.<br>Family Radar built with Shelled AI. Agent code: <a href="https://github.com/phani06041/SafeLink">github.com/phani06041/SafeLink</a> · Agent profile: <a href="{AGENTVERSE_PROFILE}">Agentverse</a></span>
-<span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div></body></html>"""
+<span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div>{snow}{themes.JS}</body></html>"""
 
 
 HOME = r"""
@@ -588,6 +598,7 @@ HOME = r"""
     <h1>Don't tap it.<br><em>Paste it.</em></h1>
     <p class="lead">SafeLink opens suspicious links in a throwaway cloud browser, far away from your phone, and tells you
     in seconds whether it's after your OTP, card, UPI PIN or Aadhaar.</p>
+    <!--GREET-->
     <form class="box" id="f"><textarea id="u" placeholder="Paste a link or the whole SMS…" autocomplete="off"></textarea><button>Check it</button></form>
     <div class="samples">Try
       <button data-u="Your Aramex parcel is on hold. Confirm address: https://aramex.track-qp.com">parcel SMS</button>
@@ -803,10 +814,32 @@ def _demo_video() -> str:
 @app.get("/progress", response_class=HTMLResponse)
 def progress_page(request: Request):
     _count_visit(request, "progress")
-    return _shell("Progress: how SafeLink got here", progress.page_html())
+    theme = _theme(request)
+    return _shell("Progress: how SafeLink got here", progress.page_html(theme), theme=theme)
+
+
+# The Christmas home page: the snow-globe design (festive.py) around the same counters, recent catches and sections.
+_REST = HOME[HOME.index('<section class="counters">'):HOME.index('<script>')]
+_COUNTERS = _REST[:_REST.index('</section>') + len('</section>')]
+FESTIVE_HOME = (festive.SCENE + festive.HERO.replace("{OWL}", art.owl()) + '<div id="out"></div>' + _COUNTERS
+                + festive.WANTED.replace("{POSTERS}", festive.POSTERS) + _REST[len(_COUNTERS):] + festive.HILLS + festive.SCRIPT
+                + festive.TILT_JS + festive.GLOBE3D)
+
+
+@app.get("/api/rogues")
+def api_rogues():
+    """Live counts for the Christmas home page's wanted posters: finished SCAM / SUSPICIOUS checks, one per site."""
+    counts: dict[str, int] = {}
+    for row in store.list_checks(200, verdicts=("SCAM", "SUSPICIOUS")):
+        for k in art.rogues_for(row):
+            counts[k] = counts.get(k, 0) + 1
+    return {"counts": counts}
 
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
     _count_visit(request, "home")
-    return _shell("Check a suspicious link without opening it", HOME.replace("<!--DEMO_VIDEO-->", _demo_video(), 1))
+    theme = _theme(request)
+    page = FESTIVE_HOME if theme == "xmas" else HOME
+    return _shell("Check a suspicious link without opening it", page.replace("<!--DEMO_VIDEO-->", _demo_video(), 1),
+                  theme=theme, home=True)
