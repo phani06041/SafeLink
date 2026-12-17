@@ -9,7 +9,7 @@ import time
 
 import asyncio
 import re
-from urllib.parse import quote, unquote
+from urllib.parse import quote
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -292,10 +292,6 @@ VERDICT_STYLE = {"SCAM": ("scam", "🚨", "Don't open it"), "SUSPICIOUS": ("sus"
                  "NO RED FLAGS": ("ok", "✅", "Looks clean"), "COULDN'T OPEN": ("unk", "❔", "Couldn't open it")}
 
 
-STAMP_WORDS = {"SCAM": ("Booby-trapped", "Don't open it"), "SUSPICIOUS": ("Handle with care", "Don't type anything into it"),
-               "NO RED FLAGS": ("No red flags", "Still, never share an OTP"), "COULDN'T OPEN": ("Couldn't open", "Treat it as unsafe")}
-
-
 def _ago(ts) -> str:
     if not ts:
         return ""
@@ -371,7 +367,7 @@ def check_page(check_id: int, request: Request):
 <section class="hero-v {cls}">
   <div class="gauge" style="--p:{score}"><div><b>{score}</b><small>risk</small></div></div>
   <div class="hv-text">
-    <div class="verdict-stamp {cls}">{_esc(STAMP_WORDS.get(v, STAMP_WORDS["COULDN'T OPEN"])[0])}<small>{_esc(STAMP_WORDS.get(v, STAMP_WORDS["COULDN'T OPEN"])[1])}</small></div>
+    <div class="pill {cls}">{icon} {_esc(v)}</div>
     <h1 class="domain">{_esc(r['domain'])}</h1>
     {('<p class="lands">lands on <b>' + _esc(r['final_domain']) + '</b></p>') if r['final_domain'] else ''}
     <p class="tag">{_esc(r.get('summary') or tag)}</p>
@@ -396,7 +392,6 @@ def check_page(check_id: int, request: Request):
 {_recovery_html(v, cls)}
 <div class="actions">
   <a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>
-  <button type="button" class="btn copy" data-t="{_esc(unquote(share))}" onclick="(async b=>{{try{{await navigator.clipboard.writeText(b.dataset.t)}}catch(e){{}}b.textContent='Warning copied'}})(this)">Copy warning</button>
   <a class="btn ghost" href="/">Check another link</a>
 </div>
 <p class="muted small">{_esc(how)} · SafeLink never stores or shows the part of a link after "?".</p>"""
@@ -556,143 +551,7 @@ footer{margin-top:70px;padding-top:26px;border-top:1px solid var(--line);color:v
 @media (max-width:640px){.counters{grid-template-columns:1fr 1fr}.counters div:nth-child(2){border-right:0}.counters div{border-bottom:1px solid var(--line)}
 .grid2,.resgrid{grid-template-columns:1fr}.hero-v{flex-direction:column;text-align:center}.phone{margin:0 auto}.box{flex-direction:column}.box button{padding:14px}
 .flow{grid-template-columns:1fr}.flow div{border-right:0}.showcase .tagv{left:-6px}.showcase .cap{right:-6px}}
-/* ===== v8 theme: North Pole Parcel X-Ray ===== */
-:root{--bg:#0F1E33;--bg2:#0B1728;--panel:#152843;--line:rgba(210,225,245,.10);--line2:rgba(210,225,245,.2);
---ink:#EEF3F8;--mute:#A6B6C8;--dim:#7A8DA3;--gold:#C8955C;--gold2:#E9CBA0;--paper:#F2E8D5;--paperink:#1D2636;
---xray:#62E3D3;--airred:#D7322E;--airblue:#2D55B4;--scam:#EF5148;--sus:#EDA93F;--ok:#45C585;--unk:#97A3B1;
---serif:"Big Shoulders Stencil Display","Big Shoulders Display",Impact,sans-serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
-html{background:var(--bg)}
-body{font-family:var(--sans);background:radial-gradient(900px 520px at 78% -120px,rgba(98,227,211,.12),transparent 70%),linear-gradient(var(--bg),var(--bg2) 1400px);background-color:var(--bg2)}
-body:before{opacity:.025}
-h1,h2,.logo,.domain,.counters b,.stats3 b,.gauge b,.pu h4,.trust3 b,.flow i{font-family:var(--serif);font-weight:800;letter-spacing:.01em}
-h2{font-size:clamp(2rem,4.4vw,3rem)}
-em{font-style:normal;color:inherit}
-.eyebrow{text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:600;color:var(--gold2)}
-h3{text-transform:none;letter-spacing:0;font-size:.95rem;color:var(--gold2)}
-a{color:var(--xray)}
-:focus-visible{outline:3px solid var(--xray);outline-offset:3px;border-radius:6px}
-.calmbtn{background:transparent;border:1px solid var(--line2);color:var(--mute);border-radius:999px;padding:6px 12px;font:inherit;font-size:.84rem;cursor:pointer}
-.calmbtn:hover{color:var(--ink);border-color:var(--xray)}
-.navlinks a.cta{background:var(--paper);color:var(--paperink)}
-nav{background:linear-gradient(var(--bg) 60%,transparent)}
-/* snow: three CSS layers, no script */
-.snow{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.55;
-background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(1.5px 1.5px at 120px 80px,#fff,transparent),radial-gradient(2.5px 2.5px at 200px 150px,#ffffffcc,transparent),radial-gradient(1.5px 1.5px at 60px 190px,#fff,transparent),radial-gradient(2px 2px at 160px 240px,#ffffffaa,transparent);
-background-size:240px 260px;animation:snow 22s linear infinite;mask:linear-gradient(#000,transparent 75%);-webkit-mask:linear-gradient(#000,transparent 75%)}
-@keyframes snow{to{background-position:60px 260px}}
-.wrap{position:relative;z-index:1}
-/* hero */
-.hero{grid-template-columns:1.1fr .9fr;gap:44px;padding:40px 0 10px}
-.hero h1{font-size:clamp(3.3rem,8.4vw,6.4rem);line-height:.9;text-transform:uppercase;letter-spacing:.01em;margin:.15em 0 .25em}
-.hero h1 span{display:block;color:var(--xray)}
-.today{color:var(--mute);font-size:.9rem;margin:0}
-.hero p.lead{font-size:1.1rem;max-width:520px;color:#C3D0DE}
-.label{margin:26px 0 14px;padding:8px;border-radius:14px;
-background:repeating-linear-gradient(135deg,var(--airred) 0 14px,var(--paper) 14px 22px,var(--airblue) 22px 36px,var(--paper) 36px 44px);box-shadow:0 26px 70px rgba(0,0,0,.5)}
-.label-in{background:var(--paper);border-radius:8px;padding:12px 12px 12px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:end}
-.label-in label{grid-column:1/-1;color:#7A6447;font-size:.8rem;font-weight:700}
-.label-in textarea{background:transparent;border:0;border-bottom:2px dashed rgba(29,38,54,.28);color:var(--paperink);font:inherit;font-size:1.04rem;resize:none;height:58px;outline:none;padding:4px 0}
-.label-in textarea::placeholder{color:#8C8170}
-.label-in textarea:focus{border-bottom-color:var(--airblue)}
-.label-in button{background:var(--paperink);color:var(--xray);font-family:var(--serif);font-weight:900;font-size:1.45rem;letter-spacing:.04em;text-transform:uppercase;border:0;border-radius:10px;padding:12px 22px;cursor:pointer;min-width:160px;line-height:1}
-.label-in button:hover{background:#0A1422}
-.label.ready{outline:3px solid var(--xray);outline-offset:4px}
-.samples{gap:12px;color:var(--mute)}
-.samples .stamp{--t:var(--paper);background:var(--t);color:var(--paperink);border:0;border-radius:2px;padding:9px 13px;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;
-display:inline-flex;align-items:center;gap:7px;outline:3px dotted var(--bg);outline-offset:-2px;transform:rotate(var(--r,0deg));transition:transform .15s;box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.samples .stamp:hover{transform:rotate(0) translateY(-2px);border:0;color:var(--paperink)}
-.samples .stamp:focus-visible{outline:3px solid var(--xray);outline-offset:2px}
-.trust span:before{color:var(--xray)}
-/* the X-ray machine */
-.xray{position:relative;justify-self:stretch;max-width:430px;width:100%;margin-left:auto}
-.monitor{position:relative;border-radius:18px;padding:12px;background:#08121F;border:1px solid var(--line2);box-shadow:0 34px 90px rgba(0,0,0,.6),inset 0 0 0 1px rgba(98,227,211,.1)}
-.monitor .head{display:flex;justify-content:space-between;align-items:center;font-size:.76rem;color:var(--xray);padding:0 4px 9px}
-.monitor .head i{width:8px;height:8px;border-radius:50%;background:var(--xray);box-shadow:0 0 10px var(--xray);display:inline-block;margin-right:6px}
-.screen{position:relative;aspect-ratio:5/6;border-radius:10px;overflow:hidden;background:#061019}
-.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;opacity:0;transition:opacity .6s}
-.screen img.on{opacity:1}
-.screen:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(98,227,211,.07) 0 2px,transparent 2px 4px),linear-gradient(rgba(98,227,211,.12),rgba(98,227,211,.03))}
-.screen .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--xray);font-weight:600;background:#061019;z-index:1}
-.sweep{position:absolute;left:12px;right:12px;top:40px;height:3px;border-radius:3px;background:var(--xray);box-shadow:0 0 18px 5px rgba(98,227,211,.55);opacity:0;z-index:2}
-.scan .sweep{opacity:1;animation:sweep 1.3s ease-in-out infinite alternate}
-@keyframes sweep{from{top:40px}to{top:calc(100% - 16px)}}
-.stampv{position:absolute;right:-10px;top:58px;z-index:3;font-family:var(--serif);font-weight:900;text-transform:uppercase;font-size:1.7rem;line-height:1;letter-spacing:.03em;
-padding:9px 13px 7px;border:4px solid currentColor;border-radius:6px;background:rgba(8,18,31,.82);box-shadow:inset 0 0 0 2px rgba(8,18,31,.82),inset 0 0 0 4px currentColor;transform:rotate(-9deg);opacity:0}
-.stampv.on{opacity:1;animation:slam .45s cubic-bezier(.2,1.5,.4,1)}
-.stampv.scam{color:var(--scam)}.stampv.sus{color:var(--sus)}.stampv.ok{color:var(--ok)}.stampv.unk{color:var(--unk)}
-@keyframes slam{from{transform:scale(1.9) rotate(-9deg);opacity:0}}
-.xcap{display:block;margin:12px 4px 0;font-size:.86rem;color:var(--mute);min-height:2.6em}
-.xcap b{color:var(--ink);word-break:break-all}.xcap a{color:inherit;text-decoration:none!important}.xcap a:hover b{color:var(--xray)}
-.line{position:relative;height:92px;margin-top:12px}
-.belt{position:absolute;left:0;right:0;bottom:6px;height:16px;border-radius:10px;background:repeating-linear-gradient(90deg,#2B3D58 0 14px,#1B2A41 14px 28px);box-shadow:inset 0 2px 0 rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.4)}
-.scan .belt{animation:belt .55s linear infinite}@keyframes belt{to{background-position:28px 0}}
-.tunnel{position:absolute;left:36%;width:32%;bottom:6px;height:76px;border-radius:12px 12px 0 0;background:#08121F;border:1px solid var(--line2);border-bottom:0;display:flex;gap:3px;padding:7px 7px 0;z-index:2}
-.tunnel i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(rgba(98,227,211,.3),rgba(98,227,211,.06))}
-.tunnel b{position:absolute;top:-21px;left:0;right:0;text-align:center;font-weight:600;font-size:.72rem;color:var(--xray)}
-.scan .tunnel{box-shadow:0 0 26px rgba(98,227,211,.35)}
-.parcel{position:absolute;bottom:22px;left:5%;width:60px;height:46px;border-radius:4px;background:var(--gold);z-index:1;
-box-shadow:inset 0 -7px 0 rgba(0,0,0,.14),0 4px 8px rgba(0,0,0,.35);transition:left 1.3s cubic-bezier(.6,0,.3,1)}
-.parcel:before{content:"";position:absolute;left:26px;top:0;bottom:0;width:8px;background:var(--airred)}
-.parcel:after{content:"";position:absolute;left:21px;top:-9px;width:18px;height:10px;border:3px solid var(--airred);border-radius:50% 50% 0 0;border-bottom:0}
-.scan .parcel{left:calc(52% - 30px)}
-.done .parcel{left:calc(100% - 66px)}
-.station{margin:4px 2px 0;font-size:.84rem;color:var(--xray);min-height:1.3em}
-/* progress as conveyor stations */
-.result{background:var(--panel)}
-.progress .ptop b{font-family:var(--serif);font-size:1.5rem;font-weight:800;letter-spacing:.02em}
-.progress .psteps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;counter-reset:st;margin:16px 0 6px}
-.progress .psteps li{position:relative;padding:36px 4px 0;text-align:center;font-size:.8rem;line-height:1.35;color:var(--dim)}
-.progress .psteps li:before{counter-increment:st;content:counter(st);position:absolute;left:50%;top:4px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;
-border:2px solid var(--line2);display:grid;place-items:center;font-size:.78rem;font-weight:800;color:var(--dim);background:var(--panel);animation:none}
-.progress .psteps li:after{content:"";position:absolute;top:16px;left:calc(50% + 16px);right:calc(-50% + 13px);height:2px;background:var(--line2)}
-.progress .psteps li:last-child:after{display:none}
-.progress .psteps li.now{color:var(--ink)}.progress .psteps li.now:before{border-color:var(--xray);color:var(--xray);box-shadow:0 0 0 5px rgba(98,227,211,.15)}
-.progress .psteps li.done{color:var(--mute)}.progress .psteps li.done:before{content:"✓";top:4px;left:50%;width:26px;height:26px;border:0;background:var(--xray);color:var(--paperink)}
-.progress .psteps li.done:after{background:var(--xray)}
-.pbar i{background:linear-gradient(90deg,var(--xray),#B8F4EC)}
-/* verdict stamp in the result card and report page */
-.verdict-stamp{display:inline-block;font-family:var(--serif);font-weight:900;text-transform:uppercase;font-size:clamp(2rem,5.4vw,3rem);line-height:.95;letter-spacing:.03em;
-padding:10px 16px 8px;border:4px solid currentColor;border-radius:8px;box-shadow:inset 0 0 0 3px var(--panel),inset 0 0 0 5px currentColor;transform:rotate(-3deg);margin:4px 0 6px;animation:slam .45s cubic-bezier(.2,1.5,.4,1)}
-.verdict-stamp small{display:block;font-family:var(--sans);font-weight:700;font-size:.82rem;letter-spacing:0;text-transform:none;margin-top:5px}
-.verdict-stamp.scam{color:var(--scam)}.verdict-stamp.sus{color:var(--sus)}.verdict-stamp.ok{color:var(--ok)}.verdict-stamp.unk{color:var(--unk)}
-.found{margin:0;text-align:center}.found img{width:190px;border-radius:12px;border:2px solid rgba(98,227,211,.55);box-shadow:0 0 0 6px rgba(98,227,211,.08),0 20px 40px rgba(0,0,0,.45);display:block}
-.found figcaption{font-size:.8rem;color:var(--xray);margin-top:8px}
-.resgrid img{width:auto}
-.btn{background:var(--paper);color:var(--paperink)!important}.btn.gold{background:var(--xray);color:var(--paperink)!important}
-.btn.copy{background:transparent;color:var(--ink)!important;border:1px solid var(--line2)}
-/* pinned verdict */
-#pin{position:fixed;left:0;right:0;top:0;z-index:998;display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:700;font-size:.92rem;color:#fff;
-background:var(--unk);box-shadow:0 10px 30px rgba(0,0,0,.45);transform:translateY(-110%);transition:transform .25s}
-#pin.on{transform:none}#pin.scam{background:#B92F28}#pin.sus{background:#B97A1C}#pin.ok{background:#1F7D51}
-#pin span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pin button{flex:none;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;font:inherit;font-size:.82rem;cursor:pointer}
-#pin button.x{padding:6px 10px}
-#topprog{background:#0A1422;color:var(--ink)}#topprog i{background:linear-gradient(90deg,var(--xray),#B8F4EC)}
-/* rest of page */
-.pu article,.trust3 div,.card,.hero-v{background:var(--panel)}
-.pu article:after{background:repeating-linear-gradient(90deg,var(--airred) 0 18px,var(--paper) 18px 26px,var(--airblue) 26px 44px,var(--paper) 44px 52px);height:4px;opacity:.85}
-.pu .num,.flow i{color:var(--xray)}
-.counters .c-ok b{color:var(--xray)}
-.flow .who{color:var(--gold2);border-color:rgba(200,149,92,.4)}
-.mini{border-radius:3px;text-transform:uppercase;font-family:var(--serif);font-size:.85rem;font-weight:800;letter-spacing:.04em;border:2px solid currentColor;background:transparent!important;padding:2px 7px}
-#out{scroll-margin-top:78px}
-.navlinks .calmbtn,.navlinks a.cta{white-space:nowrap}
-@media (max-width:520px){.navlinks{gap:8px}.navlinks .calmbtn{padding:6px 10px;font-size:.78rem}.navlinks a.cta{padding:7px 11px;font-size:.8rem}.logo{font-size:1.4rem}}
-body.calm .snow{display:none}
-body.calm *,body.calm *:before,body.calm *:after{animation:none!important;transition:none!important}
-@media (prefers-reduced-motion:reduce){.snow{display:none}*,*:before,*:after{animation:none!important;transition:none!important}}
-@media (max-width:860px){.hero{grid-template-columns:1fr;gap:26px}.xray{margin:0 auto}.navlinks .calmbtn{display:inline-block}}
-@media (max-width:640px){.label-in{grid-template-columns:1fr}.label-in button{width:100%;padding:14px}
-.progress .psteps{grid-template-columns:1fr;gap:2px}.progress .psteps li{text-align:left;padding:6px 0 6px 38px}
-.progress .psteps li:before{left:0;top:3px;transform:none;width:24px;height:24px}.progress .psteps li.done:before{left:0;width:24px;height:24px}.progress .psteps li:after{display:none}
-.screen{aspect-ratio:4/3}.stampv{font-size:1.35rem;right:-4px}.found img{width:100%;max-width:260px;margin:0 auto}
-#pin{font-size:.84rem;padding:9px 10px}#pin .why{display:none}}
 """
-
-
-CALM_JS = r"""<script>(function(){const b=document.getElementById('calm');let on=false;try{on=localStorage.getItem('slCalm')==='1'}catch(e){}
-function set(v){on=v;document.body.classList.toggle('calm',on);if(b){b.setAttribute('aria-pressed',on);b.textContent=on?'Festive view':'Calm view'}try{localStorage.setItem('slCalm',on?'1':'0')}catch(e){}}
-set(on);if(b)b.onclick=()=>set(!on)})()</script>"""
 
 
 def _shell(title: str, body: str, og_image: str | None = None) -> str:
@@ -700,42 +559,34 @@ def _shell(title: str, body: str, og_image: str | None = None) -> str:
         '<meta property="og:image" content="/static/banner.png">'
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{_esc(title)} · SafeLink</title>
-<link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="#0F1E33">
+<link rel="icon" href="/static/avatar.png"><meta name="theme-color" content="#0a0b0f">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800;900&family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <meta property="og:title" content="{_esc(title)} · SafeLink">{og}<style>{CSS}</style></head>
-<body><div class="snow" aria-hidden="true"></div><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
+<body><div class="wrap"><nav><a class="logo" href="/"><img src="/static/avatar.png" alt="">SafeLink</a>
 <div class="navlinks"><a href="/#how">How it works</a><a href="/#powerups">Power-ups</a><a href="/#trust">Trust</a><a href="/radar/">Family Radar</a>
-<a href="https://github.com/phani06041/SafeLink">Code</a><button type="button" class="calmbtn" id="calm" aria-pressed="false">Calm view</button><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
+<a href="https://github.com/phani06041/SafeLink">Code</a><a class="cta" href="{ASI_URL}">Ask @safelink</a></div></nav>
 {body}
 <footer><span class="credits">Built for Merry Shipmas 2026 — Fetch.ai × Shelled AI × Luxor Agent Cloud.<br>Family Radar built with Shelled AI. Agent code: <a href="https://github.com/phani06041/SafeLink">github.com/phani06041/SafeLink</a> · Agent profile: <a href="{AGENTVERSE_PROFILE}">Agentverse</a></span>
-<span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div>{CALM_JS}</body></html>"""
+<span>Visitor counts use a salted hash, never your IP. We never store or show the part of a link after "?".</span></footer></div></body></html>"""
 
 
 HOME = r"""
 <section class="hero">
   <div>
-    <p class="today"><span class="live"></span><span id="today">–</span> here today</p>
-    <h1>Don't unwrap it.<span>We will.</span></h1>
-    <p class="lead">Got a weird link or SMS? SafeLink opens it inside a sealed cloud computer, far from your phone,
-    and shows you what was inside: fake bank pages, OTP traps, card forms.</p>
-    <form class="label" id="f"><div class="label-in"><label for="u">Suspicious link or SMS</label>
-      <textarea id="u" placeholder="Paste the link or the whole SMS" autocomplete="off"></textarea><button>X-ray it</button></div></form>
-    <div class="samples">No scam handy? Try one:
-      <button type="button" class="stamp" style="--t:#E9CBA0;--r:-2deg" data-u="Your Aramex parcel is on hold. Confirm address: https://aramex.track-qp.com">📦 Parcel fee</button>
-      <button type="button" class="stamp" style="--t:#C9D8F2;--r:1.5deg" data-u="Dear customer your SBI account will be blocked today. Update KYC now at https://sbi-kyc-update.top/login and enter OTP">🏦 Fake SBI KYC</button>
-      <button type="button" class="stamp" style="--t:#F4DE9C;--r:-1deg" data-u="Dear consumer your electricity power will be disconnected tonight at 9.30pm because your previous month bill was not update. Please immediately contact our electricity officer 9876543210">💡 Power cut</button>
-      <button type="button" class="stamp" style="--t:#BFE8D3;--r:2deg" data-u="https://www.flipkart.com">🛒 flipkart.com</button>
+    <div class="eyebrow"><span class="live"></span><span id="today">–</span> here today</div>
+    <h1>Don't tap it.<br><em>Paste it.</em></h1>
+    <p class="lead">SafeLink opens suspicious links in a throwaway cloud browser, far away from your phone, and tells you
+    in seconds whether it's after your OTP, card, UPI PIN or Aadhaar.</p>
+    <form class="box" id="f"><textarea id="u" placeholder="Paste a link or the whole SMS…" autocomplete="off"></textarea><button>Check it</button></form>
+    <div class="samples">Try
+      <button data-u="Your Aramex parcel is on hold. Confirm address: https://aramex.track-qp.com">parcel SMS</button>
+      <button data-u="Dear customer your SBI account will be blocked today. Update KYC now at https://sbi-kyc-update.top/login and enter OTP">fake SBI KYC</button>
+      <button data-u="https://www.flipkart.com">flipkart.com</button>
     </div>
-    <div class="trust"><span>No app, no login</span><span>Opened in an isolated Luxor VM</span><span>Also on ASI:One</span></div>
+    <div class="trust"><span>No app, no login</span><span>Isolated Luxor VM</span><span>Also on ASI:One</span></div>
   </div>
-  <div class="xray" id="xray" aria-label="X-ray desk: real pages SafeLink opened in a sealed Luxor VM">
-    <div class="monitor"><div class="head"><span><i></i>Live from the sealed chamber</span><span id="xref"></span></div>
-      <div class="screen" id="showcase"><div class="msg">Loading real catches…</div></div><div class="sweep"></div><div class="stampv" id="stampv"></div></div>
-    <span class="xcap" id="xcap"></span>
-    <div class="line"><div class="tunnel"><b>Sealed Luxor VM</b><i></i><i></i><i></i><i></i><i></i></div><div class="parcel"></div><div class="belt"></div></div>
-    <p class="station" id="station">Waiting for a parcel. Paste one on the left.</p>
-  </div>
+  <div class="showcase" id="showcase"></div>
 </section>
 <div id="out"></div>
 <section class="counters">
@@ -824,26 +675,7 @@ function loadPowerups(){fetch('/api/powerups').then(r=>r.json()).then(p=>{
   $('#s-commit').href=p.shelled.commit_url;
   if(lc){$('#l-thumb').innerHTML=`<img src="${esc(rel(lc.screenshot_url))}" alt=""><div class="small"><span class="mini ${CLS[lc.verdict]||'unk'}">${esc(lc.verdict)}</span><br><b>${esc(lc.domain)}</b><br><span class="muted">opened in a Luxor VM in ${esc(lc.seconds)} s</span><br><a href="/c/${lc.id}">See report →</a></div>`;
 }})}
-const STEPS=[[0,'Starting a sealed Luxor cloud browser'],[1.2,'Opening the link inside it, not on your phone'],[3,'Following every redirect and reading the page'],[5.5,'Checking phishing lists and the domain\'s age'],[7.5,'Stamping the verdict']];
-const STAMP={SCAM:['Booby-trapped',"Don't open it"],SUSPICIOUS:['Handle with care',"Don't type anything into it"],'NO RED FLAGS':['No red flags','Still, never share an OTP'],"COULDN'T OPEN":["Couldn't open",'Treat it as unsafe']};
-const stampOf=v=>STAMP[v]||STAMP["COULDN'T OPEN"];
-let busy=false;
-function scene(state,text){const x=$('#xray');if(!x)return;x.classList.remove('scan','done');if(state)x.classList.add(state);if(text!=null)$('#station').textContent=text}
-function setStamp(v,on){const st=$('#stampv');if(!st)return;st.className='stampv '+(CLS[v]||'unk');st.textContent=stampOf(v)[0];if(on){void st.offsetWidth;st.classList.add('on')}}
-function warnText(r){const d=r.domain?String(r.domain).split('/')[0]:'this message',url=r.id?location.origin+'/c/'+r.id:location.origin;
-  if(r.verdict==='SCAM')return '⚠️ Scam alert: don\'t open '+d+'. '+(r.summary||'')+' Checked by SafeLink: '+url;
-  if(r.verdict==='SUSPICIOUS')return '⚠️ Careful with '+d+'. '+(r.summary||'')+' Checked by SafeLink: '+url;
-  if(r.verdict==='NO RED FLAGS')return '✅ SafeLink found no red flags on '+d+'. Still, never share an OTP or PIN. Report: '+url;
-  return 'SafeLink couldn\'t open '+d+'. Treat it as unsafe until you know who sent it. '+url}
-async function copyWarn(r,btn){const t=warnText(r);try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(_){}a.remove()}
-  if(btn){const o=btn.dataset.o||btn.textContent;btn.dataset.o=o;btn.textContent='Warning copied';setTimeout(()=>btn.textContent=o,2200)}}
-let lastR=null;
-function pin(r){let b=$('#pin');if(!b){b=document.createElement('div');b.id='pin';b.setAttribute('role','status');document.body.appendChild(b)}
-  if(!r){b.classList.remove('on');return}
-  const v=r.verdict,cls=CLS[v]||'unk',d=r.domain?String(r.domain).split('/')[0]:'this message';
-  b.className=cls;b.innerHTML='<span>'+(ICON[v]||'❔')+' '+esc(stampOf(v)[0])+': '+esc(d)+'. '+esc(stampOf(v)[1])+'</span><button type="button" class="why">See why</button><button type="button" class="cp">Copy warning</button><button type="button" class="x" aria-label="Close">×</button>';
-  b.querySelector('.why').onclick=()=>out.scrollIntoView({behavior:'smooth',block:'start'});b.querySelector('.cp').onclick=e=>copyWarn(r,e.target);b.querySelector('.x').onclick=()=>b.classList.remove('on');
-  void b.offsetWidth;b.classList.add('on')}
+const STEPS=[[0,'Starting a fresh, isolated Luxor cloud browser'],[1.2,'Opening the link there, not on your phone'],[3,'Following every redirect and reading the page'],[5.5,'Checking phishing lists and how old the domain is'],[7.5,'Weighing the signals']];
 const REPORT_BLOCK=`<div class="rblock"><h3>Report and block it</h3><ol>
  <li><b>Block the sender</b> and delete the message. Don't reply, not even "STOP".</li>
  <li><b>Report it to the government:</b> <a href="https://sancharsaathi.gov.in/sfc/" target="_blank" rel="noopener">Sanchar Saathi → Chakshu</a> (takes 2 minutes, helps get the number cut off).</li>
@@ -852,19 +684,16 @@ let ptimer=null;
 function topbar(on,label,pct){let b=$('#topprog');if(!b){b=document.createElement('div');b.id='topprog';b.innerHTML='<i></i><span></span>';b.onclick=()=>out.scrollIntoView({behavior:'smooth',block:'center'});document.body.appendChild(b)}
   b.classList.toggle('on',!!on);if(label!=null)b.querySelector('span').textContent=label;if(pct!=null)b.querySelector('i').style.width=pct+'%'}
 function startProgress(){const t0=performance.now();
-  busy=true;pin(null);scene('scan','Step 1 of 5: '+STEPS[0][1]);const st0=$('#stampv');if(st0)st0.className='stampv';
-  const scr=$('#showcase');if(scr){scr.querySelectorAll('img').forEach(i=>i.classList.remove('on'));let m=scr.querySelector('.msg');if(!m){m=document.createElement('div');m.className='msg';scr.appendChild(m)}m.textContent='Opening it inside the sealed chamber…';m.style.display=''}$('#xref').textContent='';$('#xcap').textContent='';
-  out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>X-raying your parcel</b><span class="muted small" id="pel">0.0 s</span></div>
+  out.innerHTML=`<div class="result progress"><div class="ptop"><div class="spinner"></div><b>Checking safely…</b><span class="muted small" id="pel">0.0 s</span></div>
    <div class="pbar"><i id="pfill"></i></div><ol class="psteps">${STEPS.map(s=>'<li>'+s[1]+'</li>').join('')}</ol>
-   <p class="muted small">Usually 6 to 12 seconds. Nothing from the page can reach your phone.</p></div>`;
+   <p class="muted small">Usually 6 to 12 seconds. The page never runs on your device.</p></div>`;
   clearInterval(ptimer);ptimer=setInterval(()=>{const e=(performance.now()-t0)/1000;const el=$('#pel');if(!el){clearInterval(ptimer);return}
     el.textContent=e.toFixed(1)+' s';$('#pfill').style.width=Math.min(95,100*(1-Math.exp(-e/5)))+'%';
     let cur=0;document.querySelectorAll('.psteps li').forEach((li,i)=>{li.className=e>=STEPS[i][0]?((i+1<STEPS.length&&e>=STEPS[i+1][0])?'done':'now'):'';if(e>=STEPS[i][0])cur=i});
-    const bt=$('#f button');if(bt)bt.textContent=['Starting…','Opening…','Following…','Checking…','Stamping…'][cur];
-    $('#station').textContent=`Step ${cur+1} of ${STEPS.length}: ${STEPS[cur][1]}`;
-    topbar(1,`Step ${cur+1} of ${STEPS.length}: ${STEPS[cur][1]} (${e.toFixed(0)} s)`,Math.min(95,100*(1-Math.exp(-e/5))))},100)}
+    const bt=$('#f button');if(bt)bt.textContent=['Starting VM…','Opening…','Following…','Checking lists…','Deciding…'][cur];
+    topbar(1,`Step ${cur+1} of ${STEPS.length}: ${STEPS[cur][1]} · ${e.toFixed(0)} s`,Math.min(95,100*(1-Math.exp(-e/5))))},100)}
 function show(r){
-  clearInterval(ptimer);topbar(0,null,100);const bt=$('#f button');if(bt)bt.textContent='X-ray it';lastR=r;
+  clearInterval(ptimer);topbar(0,null,100);const bt=$('#f button');if(bt)bt.textContent='Check it';
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';
   const sig=r.signals||[];
   const reasons=sig.length?sig.map(x=>'<li><span class="pts">+'+x.points+'</span><span><span class="area">'+esc(x.area)+'</span>'+esc(x.reason)+'</span></li>').join('')
@@ -873,41 +702,31 @@ function show(r){
   if(sig.length&&!sig.some(x=>x.key==='phone'))tl.push(SENDER_TIP);
   const rb=(v==='SCAM'||v==='SUSPICIOUS')?REPORT_BLOCK:'';
   const tips=tl.length?'<div class="tips"><h3>Next time, look for</h3><ul>'+tl.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
-  const [sw,ss]=stampOf(v),stampH=`<div class="verdict-stamp ${cls}">${esc(sw)}<small>${esc(ss)}</small></div>`;
-  const wa='https://wa.me/?text='+encodeURIComponent(warnText(r));
-  const share=`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
-  scene('done','Stamped in '+(r.seconds||'a few')+' s. '+(r.ref?'Report '+r.ref+'.':''));setStamp(v,true);
-  const scr=$('#showcase');if(scr){const m=scr.querySelector('.msg');scr.querySelectorAll('img').forEach(i=>i.classList.remove('on'));
-    if(r.screenshot_url){let im=scr.querySelector('img.mine');if(!im){im=document.createElement('img');im.className='mine';scr.appendChild(im)}im.alt='What was inside: '+(r.domain||'');im.src=rel(r.screenshot_url);im.classList.add('on');if(m)m.style.display='none'}
-    else if(m){m.style.display='';m.textContent=r.kind==='text'?'No link in this one, so we read the words.':(r.note||'Nothing could be opened.')}}
-  $('#xref').textContent=r.ref||'';$('#xcap').innerHTML=r.domain?`<b>${esc(String(r.domain).split('/')[0])}</b> ${esc(r.brand?'pretends to be '+r.brand:(r.summary||''))}`:esc(r.summary||'');
-  pin(r);setTimeout(()=>{const c=$('#cpw');if(c)c.onclick=e=>copyWarn(r,e.target)},0);
-  if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}">${stampH}
+  if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}"><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}${rb}
-   <div class="actions">${share}</div><p class="muted small">No link found, so only the words were checked.</p></div>`;out.scrollIntoView({behavior:'smooth',block:'start'});loadCounters();return}
-  out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div>${stampH}
+   <p class="muted small">No link found, so only the words were checked.</p></div>`;return}
+  out.innerHTML=`<div class="result ${cls}"><div class="resgrid"><div><span class="pill ${cls}">${ic} ${esc(v)}</span>
    <p class="sumline">${esc(r.summary||'')}</p>
    <h2 class="domain" style="font-size:2rem">${esc(r.domain)}${r.final_domain&&r.final_domain!==r.domain?' <span class="muted" style="font-size:1.1rem">→ '+esc(r.final_domain)+'</span>':''}</h2>
    <ul class="reasons">${reasons||'<li><span class="dot ok"></span>No red flags found.</li>'}</ul>${tips}${rb}
    ${(r.good||[]).length?'<h3>Good signs</h3><ul class="goods">'+r.good.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>':''}
    ${r.note?'<p class="muted small">'+esc(r.note)+'</p>':''}
    ${r.real_site?'<p class="real">✔ Real site: <b>'+esc(r.real_site)+'</b></p>':''}
-   <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a>${share}</div>
-   <p class="muted small">${esc(r.ref)}, checked in ${esc(r.seconds)} s${r.isolated_vm?', opened in a sealed Luxor VM':''}</p></div>
-   ${r.screenshot_url?`<figure class="found"><img src="${esc(rel(r.screenshot_url))}" alt="Screenshot of what the link opened"><figcaption>What was inside</figcaption></figure>`:''}</div></div>`;
+   <div class="actions"><a class="btn gold" href="/c/${r.id}">Open full report</a><span class="muted small" style="align-self:center">${esc(r.ref)} · ${esc(r.seconds)} s${r.isolated_vm?' · opened in a Luxor VM':''}</span></div></div>
+   ${r.screenshot_url?`<img src="${esc(rel(r.screenshot_url))}" alt="screenshot">`:''}</div></div>`;
   out.scrollIntoView({behavior:'smooth',block:'start'});
   loadCounters();loadRecent();loadPowerups();
 }
 async function poll(id,t0){const r=await (await fetch('/api/checks/'+id)).json();
   if(r.status==='done')return show(r);
-  if(Date.now()-t0>25000){clearInterval(ptimer);topbar(0);scene(null,'That parcel took too long. Try again.');$('#f button').textContent='X-ray it';out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
+  if(Date.now()-t0>25000){clearInterval(ptimer);topbar(0);$('#f button').textContent='Check it';out.innerHTML='<div class="result">Taking too long. Treat the link as unsafe and try again.</div>';return}
   setTimeout(()=>poll(id,t0),1200)}
 async function go(u){
   startProgress();
   out.scrollIntoView({behavior:'smooth',block:'center'});
   const res=await fetch('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})});
   const r=await res.json();
-  if(!res.ok){clearInterval(ptimer);topbar(0);scene(null,'Waiting for a parcel. Paste one on the left.');$('#f button').textContent='X-ray it';out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
+  if(!res.ok){clearInterval(ptimer);topbar(0);$('#f button').textContent='Check it';out.innerHTML='<div class="result">'+esc(r.error||'Something went wrong')+'</div>';return}
   if(r.status==='checking')return poll(r.id,Date.now());show(r)}
 $('#f').onsubmit=e=>{e.preventDefault();const u=$('#u').value.trim();if(u)go(u)};
 $('#u').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#f').requestSubmit()}};
@@ -917,13 +736,15 @@ function loadRecent(){fetch('/api/checks?limit=6&verdict=SCAM,SUSPICIOUS').then(
   $('#recent').innerHTML=d.checks.length?d.checks.map(c=>`<div class="row"><span class="mini ${CLS[c.verdict]||'unk'}">${esc(c.verdict)}</span>
    <span>${esc(c.domain)}${c.brand?' <span class="muted">· pretends to be '+esc(c.brand)+'</span>':''}</span><span class="muted small">${esc(ago(c.last_checked_at))}${c.isolated_vm?' · Luxor VM':''}</span><a href="/c/${c.id}">report →</a></div>`).join(''):'None yet.'})}
 let slides=[],si=0,st=null;
-function loadShowcase(){fetch('/api/showcase').then(r=>r.json()).then(d=>{slides=d.checks||[];if(!slides.length||busy){if(!slides.length&&!busy)$('#showcase').innerHTML='<div class="msg">Paste a link to see what\'s inside.</div>';return}
-  $('#showcase').innerHTML='<div class="msg" style="display:none"></div>'+slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="Real screenshot from a Luxor VM: ${esc(c.domain)}" class="${i?'':'on'}">`).join('');
-  si=0;paint();clearInterval(st);st=setInterval(()=>{if(busy)return;si=(si+1)%slides.length;paint()},4200)})}
-function paint(){if(busy)return;const c=slides[si];
-  document.querySelectorAll('#showcase img').forEach((im,i)=>im.classList.toggle('on',i===si));setStamp(c.verdict,true);
-  $('#xref').textContent=c.ref||'';
-  $('#xcap').innerHTML=`<a href="/c/${c.id}"><b>${esc(c.domain.split('/')[0])}</b> ${esc(c.verdict==='NO RED FLAGS'?'no red flags found':(c.brand?'pretends to be '+c.brand:(c.reasons||[])[0]||'caught as a scam'))}<br><span>Opened in a real Luxor VM, ${esc(ago(c.last_checked_at||c.checked_at))}</span></a>`}
+function loadShowcase(){fetch('/api/showcase').then(r=>r.json()).then(d=>{slides=d.checks||[];if(!slides.length)return;
+  $('#showcase').innerHTML=`<div class="eyebrow" style="text-align:center;margin-bottom:12px">Real pages our Luxor VM opened</div><figure class="phone">${slides.map((c,i)=>`<img src="${esc(rel(c.screenshot_url))}" alt="real screenshot from a Luxor VM" class="${i?'':'on'}">`).join('')}</figure>
+   <div class="tagv"></div><a class="cap" href="#"></a><div class="dots">${slides.map((c,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
+  si=0;paint();clearInterval(st);st=setInterval(()=>{si=(si+1)%slides.length;paint()},3800)})}
+function paint(){const c=slides[si],cls=CLS[c.verdict]||'unk';
+  document.querySelectorAll('#showcase .phone img').forEach((im,i)=>im.classList.toggle('on',i===si));
+  document.querySelectorAll('#showcase .dots i').forEach((d,i)=>d.classList.toggle('on',i===si));
+  const t=$('#showcase .tagv');t.className='tagv '+cls;t.textContent=c.verdict;
+  const cap=$('#showcase .cap');cap.href='/c/'+c.id;cap.innerHTML=`<span class="muted">Recently caught · ${esc(c.ref)}</span><b>${esc(c.domain.split('/')[0])}</b><span class="muted">${esc(c.verdict==='NO RED FLAGS'?'no red flags found':(c.brand?'pretends to be '+c.brand:(c.reasons||[])[0]||'scam'))}</span>`}
 loadCounters();loadRecent();loadPowerups();loadShowcase();setInterval(()=>{loadCounters();loadRecent()},15000);
 </script>"""
 
