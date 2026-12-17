@@ -10,11 +10,20 @@ REPO = "https://github.com/phani06041/SafeLink"
 # Newest first. Times are IST. "said" quotes are verbatim from testers (translated where marked).
 VERSIONS = [
     {
+        "v": "v8", "when": "Thu 17 Dec",
+        "title": "The verdict stays in sight, and one tap to warn family",
+        "said": [("@liu-5", "The verdict card appears below the fold after scrolling, so a sticky 'dangerous' banner at the top "
+                            "would reassure anxious users sooner; a one-tap copy of the family warning would also help.")],
+        "changed": ["A verdict banner pinned to the top of the screen, with See why and Copy warning.",
+                    "Copy warning and Warn family on WhatsApp on every result and every report.",
+                    "This Progress page."],
+        "commits": [],
+    },
+    {
         "v": "v7", "when": "Thu 17 Dec, 12:35",
         "title": "Recovery steps that match what actually happened",
-        "said": [("a tester, report SL-1046",
-                  "The recovery section still suggested blocking a bank card. Ask what happened first (opened the page, "
-                  "shared a code, or entered card details) so someone who only opened Wikipedia gets relevant advice.")],
+        "said": [("@temitayo", "The recovery section still suggested blocking a bank card. Ask what happened first (opened the page, "
+                               "shared a code, or entered card details) so someone who only opened Wikipedia gets relevant advice.")],
         "changed": ["Clean reports now just say there's nothing to do, with no bank-card advice.",
                     "Scam reports ask \u201cWhat happened?\u201d: only opened the page, shared an OTP, or entered card details. "
                     "Each choice opens its own steps."],
@@ -27,9 +36,7 @@ VERSIONS = [
                   "www.wikipedia.org is marked SUSPICIOUS in the latest scam list. A well-known real site getting that "
                   "mark shakes trust."),
                  ("@skyman", "I was surprised by the SUSPICIOUS verdict given all three signals."),
-                 ("@duc-34", "Suggestion: add a one-tap report/block guide for the sender number after the verdict."),
-                 ("@fux-2", "The ~9s check only shows a spinner, so adding progress steps \u2026 and auto-scrolling to "
-                            "the verdict would make the wait feel much safer.")],
+                 ("@duc-34", "Suggestion: add a one-tap report/block guide for the sender number after the verdict.")],
         "changed": ["Well-known sites (Wikipedia, Google, government sites) are no longer flagged for their own forms.",
                     "A bank look-alike whose site has already vanished now counts as SCAM, with the reason shown.",
                     "A \u201cReport and block it\u201d box after every scam: Sanchar Saathi Chakshu, 1930, cybercrime.gov.in.",
@@ -39,34 +46,54 @@ VERSIONS = [
     {
         "v": "v5", "when": "Wed 16 Dec, 17:02",
         "title": "Show the working: points, reasons and what to look for",
-        "said": [],
+        "said": [("@elena", "Show which specific signals (sender, link domain, urgency wording) drove the score, so users learn "
+                            "what to look for next time."),
+                 ("@dexing", "The safe verdict only said 'No red flags found' with no supporting signals, so I couldn't tell "
+                             "why it was trusted."),
+                 ("@plucky-koala", "Step labels (\u201copening in sandbox\u2026 checking domain age\u2026\u201d) would reassure "
+                                   "people it hasn't frozen.")],
         "changed": ["Each verdict lists the signals that drove it, with points and where they came from.",
                     "\u201cNext time, look for\u201d tips under every scam.",
-                    "The live step shows on the button while a check runs.",
-                    "Every check gets its own report number, even when a link was checked before."],
+                    "Older saved results are re-checked, so every safe verdict shows its good signs.",
+                    "The live step shows on the button while a check runs."],
         "commits": ["b360e6c", "ae8c953", "a9024f9"],
     },
     {
         "v": "v4", "when": "Wed 16 Dec, 15:07",
         "title": "One plain sentence for people who won't read the details",
-        "said": [],
+        "said": [("@duc-34", "Show a one-line plain-language summary at the very top for non-technical users, before the "
+                             "technical evidence list."),
+                 ("@plucky-koala", "Safe result only says 'No red flags found' \u2014 add positive signals (domain age, brand "
+                                   "match); clicking an example auto-runs it with no edit chance.")],
         "changed": ["A one-line summary on top of every verdict.",
                     "Safe sites list their good signs (official site, age of the domain, https).",
-                    "Sample buttons fill the box instead of running straight away."],
+                    "Sample buttons fill the box so you can edit them first.",
+                    "The timing copy now honestly says 6 to 12 seconds."],
         "commits": ["5029e1b"],
     },
     {
         "v": "v3", "when": "Wed 16 Dec, 13:46",
-        "title": "Real screenshots, live progress, and why you can trust it",
-        "said": [],
-        "changed": ["The Luxor VM waits for the page to paint, so screenshots are no longer blank white.",
+        "title": "No more blank screens, live progress, and why you can trust it",
+        "said": [("@wang-5", "The demo frame stayed blank white for about 30 seconds on first load \u2026 with no loading "
+                             "message, so I nearly assumed it was broken."),
+                 ("@syahberry77", "Verdict took ~9.8s with no progress indicator, so add a checking status."),
+                 ("@arabella", "I would love some section on how it works and how I can trust it.")],
+        "changed": ["The site is kept awake, and the Luxor VM waits for the page to paint, so screenshots aren't blank.",
                     "Step-by-step progress while a check runs.",
-                    "A \u201cWhy you can trust it\u201d section, live power-up proof and a slideshow of real checks.",
+                    "A \u201cWhy you can trust it\u201d section, plus live proof for each power-up.",
                     "The 5 starter prompts run against the live agent 4 times a day."],
-        "commits": ["88a4ad1", "1979b19", "d118f20", "c56aa5c"],
+        "commits": ["1979b19", "88a4ad1", "d118f20", "c56aa5c"],
     },
     {
-        "v": "v1\u2013v2", "when": "Wed 16 Dec, 12:28",
+        "v": "v2", "when": "Wed 16 Dec, 12:33",
+        "title": "Testers can reach the live checker",
+        "said": [("@2302372846", "The submitted link points to the GitHub repo (and the README has no clickable live web URL "
+                                 "or direct ASI:One link), so I couldn't test a live link check.")],
+        "changed": ["The README starts with clickable links to the website, the ASI:One agent and a sample report."],
+        "commits": ["f7f0e86"],
+    },
+    {
+        "v": "v1", "when": "Wed 16 Dec, 12:28",
         "title": "First public version",
         "said": [],
         "changed": ["@safelink agent on Agentverse and ASI:One, and the website with no login.",
@@ -76,14 +103,14 @@ VERSIONS = [
         "commits": ["7daec4b", "bbcd684", "9808f98", "7c445d4"],
     },
 ]
-
+NOTES_TOTAL = 18
 STARTED = "Tue 15 Dec, 20:38"
 
 
 def _version(ver: dict) -> str:
     said = "".join(f'<blockquote><p>\u201c{escape(q)}\u201d</p><cite>{escape(who)}</cite></blockquote>' for who, q in ver["said"])
     changed = "".join(f"<li>{escape(c)}</li>" for c in ver["changed"])
-    commits = " ".join(f'<a class="sha" href="{REPO}/commit/{c}">{c}</a>' for c in ver["commits"])
+    commits = " ".join(f'<a class="sha" href="{REPO}/commit/{c}">{c}</a>' for c in ver["commits"]) or "shipping now"
     return (f'<article class="ver"><div class="vhead"><span class="vtag">{escape(ver["v"])}</span>'
             f'<span class="muted small">{escape(ver["when"])}</span></div>'
             f'<h3 class="vtitle">{escape(ver["title"])}</h3>'
@@ -131,9 +158,9 @@ def page_html() -> str:
   each one links to its code, and the quotes are from real testers in the Merry Shipmas feedback inbox.</p>
 </section>
 <section class="pstats">
-  <div><b>{len(VERSIONS) + 1}</b><span>versions shipped</span></div>
+  <div><b>{len(VERSIONS)}</b><span>versions shipped</span></div>
   <div><b id="p-commits">44+</b><span>commits on GitHub</span></div>
-  <div><b>16</b><span>tester notes answered</span></div>
+  <div><b>{NOTES_TOTAL}</b><span>tester notes, all answered</span></div>
   <div><b class="num" data-k="links_checked">–</b><span>links checked</span></div>
   <div><b class="num" data-k="scams_caught">–</b><span>scams caught</span></div>
   <div><b class="num" data-k="visitors">–</b><span>visitors</span></div>
@@ -145,8 +172,8 @@ def page_html() -> str:
   <a href="/"><b>20</b><span>Is it memorable?</span><small>Don't tap it. Paste it. Try a sample</small></a>
 </div>
 <section class="block" id="moved" style="margin-top:20px;padding-top:40px">
-  <div class="sechead"><div><div class="eyebrow">How far did it move</div><h2>{len(VERSIONS) + 1} versions in 2 days</h2></div>
-  <p>Newest first. {notes} of the notes that changed the most are quoted here; every note got a reply in the Merry Shipmas app.</p></div>
+  <div class="sechead"><div><div class="eyebrow">How far did it move</div><h2>{len(VERSIONS)} versions in 3 days</h2></div>
+  <p>Newest first. {notes} of the {NOTES_TOTAL} tester notes are quoted where they changed something; every note got a reply in the Merry Shipmas app.</p></div>
   <div class="timeline">{timeline}</div>
 </section>
 <section class="block" id="works">
