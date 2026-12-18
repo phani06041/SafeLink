@@ -16,7 +16,7 @@ VERSIONS = [
               ["@royxzyz8393", "I would hide the warning buttons when a link is safe."]],
      "changed": ["A message that names a brand but links to a days-old site that isn't theirs is now a SCAM, with the reason shown.",
                  "Safe results no longer show Copy warning or Warn family buttons."],
-     "commits": []},
+     "commits": ["26653cf"]},
     {
         "v": "v8", "when": "Thu 17 Dec",
         "title": "The verdict stays in sight, and one tap to warn family",
