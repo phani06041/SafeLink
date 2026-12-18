@@ -18,7 +18,7 @@ VERSIONS = [
                             "would reassure anxious users sooner; a one-tap copy of the family warning would also help.")],
         "changed": ["A verdict banner pinned to the top of the screen, with See why and Copy warning.",
                     "Copy warning and Warn family on WhatsApp on every result and every report.",
-                    "This Progress page, with a wall of all 18 tester notes that flip to show what changed.",
+                    "This Progress page, with a wall of every tester note that flips to show what changed.",
                     "A Festive vibes button: Christmas, New Year or Sankranthi. The calm look stays the default."],
         "commits": ["d082a25", "b98207a", "f9c1931"],
     },
@@ -106,12 +106,18 @@ VERSIONS = [
         "commits": ["7daec4b", "bbcd684", "9808f98", "7c445d4"],
     },
 ]
-NOTES_TOTAL = 18
+NOTES_TOTAL = 20
 STARTED = "Tue 15 Dec, 20:38"
 
 # Every note from the Merry Shipmas feedback inbox, newest first: (tester, version they tested, version that fixed it or
 # None, their words, what we did). Words are verbatim; long ones are cut with an ellipsis on the cards.
 NOTES = [
+    ("tarwin", "v8", None, "I like the idea. Works as expected. Not sure if it would be used in real life sadly - this kind of "
+     "thing needs to be ambient to save people being dumb.",
+     "Fair point. Forwarding a message to the @safelink agent on ASI:One and the Family Radar are our first steps toward that."),
+    ("duc-34", "v8", None, "Gave a clear SUSPICIOUS verdict with concrete reasons (bot check hiding the page, domain only 2 days "
+     "old) and a plain do-not-pay next step. Suggestion: add a confidence note or show what a SAFE result looks like.",
+     "Every verdict already lists each signal with its points, and safe sites show their good signs. Try flipkart.com to compare."),
     ("liu-5", "v7", "v8", "The verdict card appears below the fold after scrolling, so a sticky 'dangerous' banner at the top would "
      "reassure anxious users sooner; a one-tap copy of the family warning would also help.",
      "The verdict now stays pinned to the top with See why and Copy warning, and every result has Copy warning and WhatsApp share."),
@@ -181,7 +187,7 @@ def _card(i: int, n: tuple) -> str:
 
 def _ring_card(i: int, n: tuple) -> str:
     who, tv, _, q, _ = n
-    return (f'<div class="rc" data-n="{i}" data-k="{i % 6}" style="--i:{i}" title="@{escape(who)}">'
+    return (f'<div class="rc" data-n="{i}" data-k="{i % 6}" style="--i:{i};--a:{i * 360 / len(NOTES):.2f}deg" title="@{escape(who)}">'
             f'<span class="rf"><span class="rav">{_ini(who)}</span><span class="rst">{tv}</span><span class="rq">\u201c{escape(_trim(q, 58))}\u201d</span></span>'
             f'<span class="rb"><span class="rlines"></span><span class="rst"></span></span>'
             f'<span class="kite kf">{themes.kite(i, _ini(who))}</span><span class="kite kb">{themes.kite(i)}</span></div>')
@@ -270,7 +276,7 @@ WALL_CSS = r"""
 .ring{position:absolute;left:0;top:0;transform-style:preserve-3d;animation:ringspin 60s linear infinite}
 .ringstage:hover .ring{animation-play-state:paused}
 @keyframes ringspin{to{transform:rotateY(-360deg)}}
-.rc{position:absolute;left:-66px;top:-48px;width:132px;height:96px;transform-style:preserve-3d;transform:rotateY(calc(var(--i)*20deg)) translateZ(450px);cursor:pointer}
+.rc{position:absolute;left:-66px;top:-48px;width:132px;height:96px;transform-style:preserve-3d;transform:rotateY(var(--a)) translateZ(480px);cursor:pointer}
 .rf,.rb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:6px;background:var(--card-bg);color:var(--card-ink);
 box-shadow:0 10px 24px rgba(0,0,0,.35);overflow:hidden}
 .rf:before,.rb:before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--stripe);background-size:var(--stripe-size,auto)}
