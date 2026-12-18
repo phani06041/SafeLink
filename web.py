@@ -363,6 +363,9 @@ def check_page(check_id: int, request: Request):
             bits.append(f"browse {t['exec_s']} s")
         vm = '<div class="vmline">' + "".join(f"<span>{_esc(b)}</span>" for b in bits) + "</div>"
     share = quote(f"{icon} SafeLink says {v}: {r['domain']}\nDon't open it before checking: {r['report_url']}")
+    warn_btns = (f'<a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>'
+                 f'<button type="button" class="btn copy" data-t="{_esc(unquote(share))}" onclick="(async b=>{{try{{await navigator.clipboard.writeText(b.dataset.t)}}catch(e){{}}b.textContent=\'Warning copied\'}})(this)">Copy warning</button>'
+                 ) if v in ("SCAM", "SUSPICIOUS") else ""
     body = f"""
 <section class="hero-v {cls}">
   <div class="gauge" style="--p:{score}"><div><b>{score}</b><small>risk</small></div></div>
@@ -391,8 +394,7 @@ def check_page(check_id: int, request: Request):
 </div>
 {_recovery_html(v, cls)}
 <div class="actions">
-  <a class="btn wa" href="https://wa.me/?text={share}">Warn my family on WhatsApp</a>
-  <button type="button" class="btn copy" data-t="{_esc(unquote(share))}" onclick="(async b=>{{try{{await navigator.clipboard.writeText(b.dataset.t)}}catch(e){{}}b.textContent='Warning copied'}})(this)">Copy warning</button>
+  {warn_btns}
   <a class="btn ghost" href="/">Check another link</a>
 </div>
 {progress.strip_html()}
@@ -737,7 +739,7 @@ function startProgress(){const t0=performance.now();pin(null);
 function show(r){
   clearInterval(ptimer);topbar(0,null,100);const bt=$('#f button');if(bt)bt.textContent='Check it';
   const v=r.verdict,cls=CLS[v]||'unk',ic=ICON[v]||'❔';pin(r);
-  const share=`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(warnText(r))}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
+  const share=(v!=='SCAM'&&v!=='SUSPICIOUS')?'':`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(warnText(r))}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
   setTimeout(()=>{const c=$('#cpw');if(c)c.onclick=e=>copyWarn(r,e.target)},0);
   const sig=r.signals||[];
   const reasons=sig.length?sig.map(x=>'<li><span class="pts">+'+x.points+'</span><span><span class="area">'+esc(x.area)+'</span>'+esc(x.reason)+'</span></li>').join('')

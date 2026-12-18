@@ -142,7 +142,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
 
     h = url_hash(url)
     cached = store.recent_for_hash(h, CACHE_S)
-    if cached and ((cached.get("result") or {}).get("rules_v") or 0) < 6:
+    if cached and ((cached.get("result") or {}).get("rules_v") or 0) < 7:
         cached = None  # checked before the v6 rules: re-check so fixed verdicts show up
     if cached and not {"good", "signals"} <= set(cached.get("result") or {}):
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
@@ -199,7 +199,13 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
     elif not opened:
         note = "The page didn't finish loading in time, so I checked what I could see."
         a.add(10, "page didn't load properly (scam pages often block checkers)", "noload")
-    has_strong = any(f.key in ("lookalike", "young", "sensitive", "apk", "feed") for f in a.findings)
+    keys = {f.key for f in a.findings}
+    brand_named = a.brand or rules.brand_in_text(text or "")
+    if (brand_named and "young" in keys and "imperson" not in keys and not rules.trusted(final_host)
+            and not rules.official_brand(final_host)):
+        # A message or page using a brand's name, pointing at a days-old site that isn't the brand's: impersonation.
+        a.add(25, f"uses the {brand_named} name on a brand-new website that isn't {brand_named}'s", "imperson")
+    has_strong = any(f.key in ("lookalike", "young", "sensitive", "apk", "feed", "imperson") for f in a.findings)
     v = rules.verdict(a.score, opened=opened, has_strong=has_strong)
 
     chain = []
@@ -225,7 +231,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
             good.append("uses a secure (https) connection")
     secs = round(time.perf_counter() - started, 1)
     result = {
-        "good": good, "rules_v": 6,
+        "good": good, "rules_v": 7,
         "reasons": [f.reason for f in sorted(a.findings, key=lambda f: -f.points)],
         "signals": rules.signals(a),
         "chain": chain, "real_site": a.official or None, "title": (probe or {}).get("title"),

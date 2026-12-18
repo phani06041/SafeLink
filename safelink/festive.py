@@ -447,7 +447,7 @@ function show(r){
   const tips=tl.length?'<div class="tips"><h3>Next time, look for</h3><ul>'+tl.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
   const [ta,tb]=tagOf(v),vt=`<div class="vtag ${cls}"><b>${esc(ta)}</b><small>${esc(tb)}</small></div>`;
   const wa='https://wa.me/?text='+encodeURIComponent(warnText(r));
-  const share=`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
+  const share=(v!=='SCAM'&&v!=='SUSPICIOUS')?'':`<button type="button" class="btn copy" id="cpw">Copy warning</button><a class="btn wa" href="${wa}" target="_blank" rel="noopener">Warn family on WhatsApp</a>`;
   if(r.kind==='text'){out.innerHTML=`<div class="result ${cls}">${vt}
    <ul class="reasons" style="margin-top:12px">${reasons||'<li><span class="dot ok"></span>No scam signs in the text.</li>'}</ul>${tips}${rb}
    <div class="actions">${share}</div><p class="muted small">No link found, so only the words were checked.</p></div>`}

@@ -100,6 +100,7 @@ class Assessment:
 
 # Where each signal comes from, and what to look for next time.
 SIGNAL_INFO = {
+    "imperson": ("Who it claims to be", "A message that names a bank, courier or shop but links to a site made days ago is pretending to be them."),
     "lookalike": ("Link address", "Read the address right to left: the real brand name sits just before .com / .in, not in front of a dash."),
     "tld": ("Link address", "Banks and big shops use their own .com or .in address, not cheap endings like .top or .xyz."),
     "freehost": ("Link address", "A brand page on a free site builder (blogspot, gitbook, weebly) is never the real company."),

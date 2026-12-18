@@ -313,3 +313,28 @@ def test_nudges_point_to_progress_and_pip_only_in_calm():
     c.cookies.set("sl_theme", "xmas")
     xm = c.get("/").text
     assert 'class="newpill"' in xm and 'id="pip"' not in xm
+
+
+def test_safe_report_hides_family_warning_buttons():
+    import web
+    html_safe = web.HOME
+    assert "v!=='SCAM'&&v!=='SUSPICIOUS'" in html_safe
+
+
+def test_brand_named_message_to_days_old_site_is_scam(fake):
+    # v9 (@duc-34): the parcel SMS behind a bot check on a 2-day-old site was only SUSPICIOUS.
+    fake["probe"] = {"final_url": "https://parcel-redeliver.site/", "hops": [{"url": "https://parcel-redeliver.site/", "status": 200}],
+                     "title": "Just a moment...", "text": "Checking your browser", "fields": [], "screenshot": True,
+                     "screenshot_b64": "/9j/AA==", "session_id": "s"}
+    fake["age"] = 2
+    r = run("India Post: your parcel is held, pay Rs 25 redelivery fee today https://parcel-redeliver.site/")
+    assert r["verdict"] == rules.SCAM, r["signals"]
+    assert any(s["key"] == "imperson" for s in r["signals"])
+    from fastapi.testclient import TestClient
+    import web
+    fake["probe"] = {"final_url": "https://www.wikipedia.org/", "hops": [{"url": "https://www.wikipedia.org/", "status": 200}],
+                     "title": "Wikipedia", "text": "The Free Encyclopedia", "fields": [], "screenshot": True,
+                     "screenshot_b64": "/9j/AA==", "session_id": "s"}
+    fake["age"] = 9000
+    safe = run("https://www.wikipedia.org")
+    assert "Warn my family" not in TestClient(web.app).get(f"/c/{safe['id']}").text

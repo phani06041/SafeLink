@@ -11,6 +11,12 @@ REPO = "https://github.com/phani06041/SafeLink"
 
 # Newest first. Times are IST. "said" quotes are verbatim from testers (translated where marked).
 VERSIONS = [
+    {"v": "v9", "when": "Fri 18 Dec", "title": "Impersonation is called a scam, and safe results stay calm",
+     "said": [["@duc-34", "Make impersonation cases stronger than 'suspicious' so users do not hesitate."],
+              ["@royxzyz8393", "I would hide the warning buttons when a link is safe."]],
+     "changed": ["A message that names a brand but links to a days-old site that isn't theirs is now a SCAM, with the reason shown.",
+                 "Safe results no longer show Copy warning or Warn family buttons."],
+     "commits": []},
     {
         "v": "v8", "when": "Thu 17 Dec",
         "title": "The verdict stays in sight, and one tap to warn family",
@@ -106,12 +112,22 @@ VERSIONS = [
         "commits": ["7daec4b", "bbcd684", "9808f98", "7c445d4"],
     },
 ]
-NOTES_TOTAL = 20
+NOTES_TOTAL = 23
 STARTED = "Tue 15 Dec, 20:38"
 
 # Every note from the Merry Shipmas feedback inbox, newest first: (tester, version they tested, version that fixed it or
 # None, their words, what we did). Words are verbatim; long ones are cut with an ellipsis on the cards.
 NOTES = [
+    ("duc-34", "v8", "v9", "The embedded preview stayed white, so I opened it in a new tab. The parcel-text example gave a clear "
+     "suspicious verdict with risk reasons and what to do next, without opening the link. Make impersonation cases stronger than "
+     "'suspicious' so users do not hesitate.",
+     "A message that names a brand but links to a days-old site that isn't theirs is now a SCAM, with the reason shown."),
+    ("lee-3", "v8", None, "Pasted the parcel-SMS example: verdict was a clear Do not open (100/100) with red flags like the lookalike "
+     "domain and fee pressure, plus a safe next step. Nit: the safety-check list below the verdict was cut off in the embedded view.",
+     "In the small embedded view the verdict banner stays pinned at the top, with See why to jump to the full list."),
+    ("royxzyz8393", "v8", "v9", "SafeLink clearly flagged a fake SBI KYC link as a scam in about 3 seconds, with specific reasons "
+     "and safety tips. A genuine Flipkart link was correctly cleared, though it took 13.4 seconds. I would hide the warning buttons "
+     "when a link is safe.", "Safe results no longer show Copy warning or Warn family buttons."),
     ("tarwin", "v8", None, "I like the idea. Works as expected. Not sure if it would be used in real life sadly - this kind of "
      "thing needs to be ambient to save people being dumb.",
      "Fair point. Forwarding a message to the @safelink agent on ASI:One and the Family Radar are our first steps toward that."),
