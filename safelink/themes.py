@@ -242,18 +242,23 @@ const out=document.getElementById('out'),tp=document.getElementById('pstrip');
 if(out&&tp)new MutationObserver(()=>{const a=out.querySelector('.result .actions');if(a&&!out.querySelector('.pnudge'))a.insertAdjacentHTML('afterend',tp.innerHTML)}).observe(out,{childList:true});
 /* Pip offers this season's look once, in the calm look only */
 const pip=document.getElementById('pip');
-if(pip&&t==='calm'){let seen=false;try{seen=localStorage.getItem('sl-pip')==='1'}catch(e){}
+if(pip&&t==='calm'){let seen=false,st={n:0,at:0};
+  // "Maybe later" snoozes Pip for a day, up to 3 times; trying a theme stops it for good.
+  try{const v=localStorage.getItem('sl-pip');if(v==='1')st={n:9,at:0};else if(v)st=JSON.parse(v)}catch(e){}
+  seen=st.n>=3||Date.now()<st.at;
   const d=new Date(),m=d.getMonth()+1,day=d.getDate();
   const pt=(m===12&&day<=26)?'xmas':((m===12&&day>=27)||(m===1&&day<=7))?'newyear':(m===1&&day<=18)?'sankranthi':null;
   if(!seen&&pt){const NM={xmas:'Christmas',newyear:'New Year',sankranthi:'Sankranthi'};
     document.getElementById('pipMsg').textContent='I can dress SafeLink up for '+NM[pt]+'. Your checks work the same.';
     document.getElementById('pipGo').textContent='Try '+NM[pt];
-    const done=()=>{try{localStorage.setItem('sl-pip','1')}catch(e){}pip.classList.remove('on');setTimeout(()=>{pip.hidden=true},500)};
+    const hide=()=>{pip.classList.remove('on');setTimeout(()=>{pip.hidden=true},500)};
+    const later=()=>{try{localStorage.setItem('sl-pip',JSON.stringify({n:st.n+1,at:Date.now()+864e5}))}catch(e){}hide()};
+    const done=()=>{try{localStorage.setItem('sl-pip','1')}catch(e){}hide()};
     const timer=setTimeout(()=>{if(document.querySelector('#topprog.on,#pin.on'))return;pip.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>pip.classList.add('on')))},6000);
     document.getElementById('pipGo').onclick=()=>{done();go(pt)};
-    document.getElementById('pipNo').onclick=done;
+    document.getElementById('pipNo').onclick=later;
     document.getElementById('pipOwl').onclick=e=>{e.stopPropagation();done();if(btn)btn.click()};
-    const f=document.getElementById('f');if(f)f.addEventListener('submit',()=>{clearTimeout(timer);if(!pip.hidden)done()});
+    const f=document.getElementById('f');if(f)f.addEventListener('submit',()=>{clearTimeout(timer);if(!pip.hidden)hide()});
   }}
 const nc=document.getElementById('nycount');
 if(nc){const now=new Date(),ny=new Date(now.getFullYear()+1,0,1),d=Math.ceil((ny-now)/864e5);
