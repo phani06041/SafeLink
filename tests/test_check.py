@@ -338,3 +338,21 @@ def test_brand_named_message_to_days_old_site_is_scam(fake):
     fake["age"] = 9000
     safe = run("https://www.wikipedia.org")
     assert "Warn my family" not in TestClient(web.app).get(f"/c/{safe['id']}").text
+
+
+def test_vote_page_events_wall_and_private_stats():
+    from fastapi.testclient import TestClient
+    import web
+    c = TestClient(web.app)
+    v = "abcdef123456"
+    for ev in ({"kind": "view", "src": "Family!"}, {"kind": "open", "project": "safelink"}, {"kind": "done"},
+               {"kind": "name", "name": "Ravi <b>K</b>", "show": True}):
+        assert c.post("/api/vp/event", json={"v": v, **ev}).json()["ok"]
+    assert not c.post("/api/vp/event", json={"v": "x", "kind": "view"}).json()["ok"]
+    pub = c.get("/api/vp/public").json()
+    assert pub["voted"] >= 1 and "Ravi" in pub["wall"]
+    assert c.get("/vote-stats?key=nope").status_code == 404
+    k = c.get("/api/vp/claim-key").json()["key"]
+    assert c.get("/api/vp/claim-key").status_code == 404
+    page = c.get(f"/vote-stats?key={k}").text
+    assert "family" in page and "Ravi bK" in page and "<b>K" not in page

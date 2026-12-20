@@ -11,13 +11,13 @@ import asyncio
 import re
 from urllib.parse import quote, unquote
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from pydantic import BaseModel
 
-from safelink import art, check, festive, progress, rules, sandbox, store, themes
+from safelink import art, check, festive, progress, rules, sandbox, store, themes, votepage
 
 app = FastAPI(title="SafeLink")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
@@ -852,3 +852,34 @@ def home(request: Request):
     page = FESTIVE_HOME if theme == "xmas" else HOME
     return _shell("Check a suspicious link without opening it", page.replace("<!--DEMO_VIDEO-->", _demo_video(), 1),
                   theme=theme, home=True, pip=True)
+
+
+@app.post("/api/vp/event")
+async def vp_event(request: Request):
+    """Events from phani06041.github.io/vote (view, open, done, optional name)."""
+    try:
+        ev = await request.json()
+    except Exception:
+        ev = {}
+    return {"ok": votepage.record(ev if isinstance(ev, dict) else {})}
+
+
+@app.get("/api/vp/public")
+def vp_public():
+    return votepage.public()
+
+
+@app.get("/api/vp/claim-key")
+def vp_claim_key():
+    k = votepage.claim_key()
+    if not k:
+        raise HTTPException(404, "Already claimed.")
+    return {"key": k}
+
+
+@app.get("/vote-stats", response_class=HTMLResponse)
+def vote_stats(key: str = ""):
+    k = votepage.key()
+    if not k or not key or key != k:
+        raise HTTPException(404, "Not found")
+    return votepage.stats_html()
