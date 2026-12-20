@@ -29,7 +29,7 @@ BRANDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "TNEB / TANGEDCO": (("tneb", "tangedco"), ("tnebltd.gov.in", "tangedco.gov.in", "tnpdcl.org")),
     "MSEDCL": (("msedcl", "mahadiscom", "mahavitaran"), ("mahadiscom.in",)),
     "Tata Power": (("tata power",), ("tatapower.com", "tatapower-ddl.com")),
-    "Amazon": (("amazon",), ("amazon.in", "amazon.com", "amzn.to", "amzn.in")),
+    "Amazon": (("amazon",), ("amazon.in", "amazon.com", "amzn.to", "amzn.in", "amazon", "primevideo.com", "aws.amazon.com", "amazonpay.in")),
     "Flipkart": (("flipkart",), ("flipkart.com", "fkrt.it")),
     "Delhivery": (("delhivery",), ("delhivery.com",)),
     "Blue Dart": (("bluedart", "blue dart"), ("bluedart.com",)),
@@ -38,18 +38,21 @@ BRANDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "FASTag / NHAI": (("fastag", "nhai"), ("nhai.gov.in", "ihmcl.co.in", "npci.org.in")),
     "Parivahan / e-Challan": (("parivahan", "e-challan", "echallan", "traffic challan"), ("parivahan.gov.in",)),
     "Netflix": (("netflix",), ("netflix.com",)),
-    "WhatsApp": (("whatsapp",), ("whatsapp.com", "wa.me")),
-    "Instagram": (("instagram",), ("instagram.com",)),
-    "Facebook": (("facebook",), ("facebook.com", "fb.com", "fb.me")),
-    "Microsoft": (("microsoft", "outlook", "office 365"), ("microsoft.com", "live.com", "office.com", "microsoftonline.com")),
-    "Apple": (("apple id", "icloud"), ("apple.com", "icloud.com")),
-    "Jio": (("jio",), ("jio.com",)),
+    "WhatsApp": (("whatsapp",), ("whatsapp.com", "wa.me", "whatsapp.net")),
+    "Instagram": (("instagram",), ("instagram.com", "instagr.am")),
+    "Facebook": (("facebook",), ("facebook.com", "fb.com", "fb.me", "meta.com", "messenger.com")),
+    "Microsoft": (("microsoft", "outlook", "office 365"), ("microsoft.com", "live.com", "office.com", "microsoftonline.com", "microsoft", "office365.com", "sharepoint.com", "onedrive.com", "onedrive.live.com", "skype.com", "bing.com", "msn.com", "xbox.com", "azure.com", "windows.net", "microsoft365.com", "outlook.com")),
+    "Apple": (("apple id", "icloud"), ("apple.com", "icloud.com", "apple", "apps.apple.com", "me.com")),
+    "Jio": (("jio",), ("jio.com", "jiocinema.com", "jiohotstar.com")),
     "Airtel": (("airtel",), ("airtel.in", "airtel.com")),
 }
 OFFICIAL = {d for _, doms in BRANDS.values() for d in doms}
 # A few well-known sites with no brand above, so a plain visit to them reads as "no red flags".
 KNOWN_GOOD = OFFICIAL | {"google.com", "youtube.com", "wikipedia.org", "github.com", "example.com", "gov.in",
-                         "india.gov.in", "cybercrime.gov.in", "sancharsaathi.gov.in", "rbi.org.in", "irctc.co.in"}
+                         "india.gov.in", "cybercrime.gov.in", "sancharsaathi.gov.in", "rbi.org.in", "irctc.co.in",
+                         "google", "youtube", "gmail.com", "google.co.in", "zoom.us", "slack.com", "linkedin.com", "x.com",
+                         "twitter.com", "openai.com", "chatgpt.com", "claude.ai", "anthropic.com", "notion.so", "dropbox.com",
+                         "paytm.com", "phonepe.com", "swiggy.com", "zomato.com", "hotstar.com", "spotify.com"}
 
 NOT_LOOKALIKE = {"amazonaws.com", "cloudfront.net", "googleusercontent.com", "gstatic.com", "googleapis.com"}
 SHORTENERS = {"bit.ly", "tinyurl.com", "cutt.ly", "is.gd", "t.ly", "t.co", "rb.gy", "shorturl.at", "tiny.cc",
