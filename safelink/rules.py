@@ -166,10 +166,47 @@ def is_official(host: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in OFFICIAL)
 
 
-def trusted(host: str) -> bool:
-    """Official brand sites plus a short list of well-known sites. Their own forms (search boxes, logins) are normal."""
+# Pages anyone can publish on a big company's address (forms, shared docs). Never trusted, however popular.
+USER_CONTENT = ("docs.google.com", "forms.gle", "sites.google.com", "drive.google.com", "forms.office.com",
+                "forms.cloud.microsoft", "sharepoint.com", "1drv.ms", "onedrive.live.com", "dropbox.com",
+                "notion.site", "canva.site", "linktr.ee", "t.me", "telegra.ph", "wa.me", "bit.ly")
+# Company-owned endings: only that company can register under them.
+BRAND_TLDS = {"microsoft", "google", "apple", "amazon", "youtube", "android", "chrome", "gmail", "windows", "xbox",
+              "bing", "azure", "office", "skype", "aws", "kindle", "prime", "audible", "netflix", "sony", "samsung",
+              "bmw", "audi", "hsbc", "barclays", "citi", "visa", "dell", "ibm", "intel", "nike", "jio", "tata", "airtel", "sbi"}
+
+
+def _load_popular():
+    import pathlib
+    p = pathlib.Path(__file__).with_name("data") / "popular.txt"
+    try:
+        return {l.strip() for l in p.read_text().splitlines() if l.strip() and not l.startswith("#")}
+    except OSError:
+        return set()
+
+
+POPULAR = _load_popular()
+
+
+def user_content(host: str) -> bool:
     host = (host or "").lower()
-    return is_official(host) or any(host == d or host.endswith("." + d) for d in KNOWN_GOOD)
+    return any(host == d or host.endswith("." + d) for d in USER_CONTENT + FREE_HOSTS)
+
+
+def trusted(host: str) -> bool:
+    """Official brand sites, company-owned endings, and the ~8,000 most-visited sites.
+
+    Their own forms (search boxes, logins) are normal. Pages anyone can publish (forms, free hosting) never count.
+    """
+    host = (host or "").lower().rstrip(".")
+    if not host or user_content(host):
+        return False
+    if is_official(host) or any(host == d or host.endswith("." + d) for d in KNOWN_GOOD):
+        return True
+    if host.rsplit(".", 1)[-1] in BRAND_TLDS:
+        return True
+    from .urls import registered_domain
+    return registered_domain(host) in POPULAR
 
 
 def brand_in_text(text: str) -> str | None:
