@@ -142,7 +142,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
 
     h = url_hash(url)
     cached = store.recent_for_hash(h, CACHE_S)
-    if cached and ((cached.get("result") or {}).get("rules_v") or 0) < 7:
+    if cached and ((cached.get("result") or {}).get("rules_v") or 0) < 8:
         cached = None  # checked before the v6 rules: re-check so fixed verdicts show up
     if cached and not {"good", "signals"} <= set(cached.get("result") or {}):
         cached = None  # checked before v4: re-check so the answer includes the plain summary and good signs
@@ -231,7 +231,7 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
             good.append("uses a secure (https) connection")
     secs = round(time.perf_counter() - started, 1)
     result = {
-        "good": good, "rules_v": 7,
+        "good": good, "rules_v": 8,
         "reasons": [f.reason for f in sorted(a.findings, key=lambda f: -f.points)],
         "signals": rules.signals(a),
         "chain": chain, "real_site": a.official or None, "title": (probe or {}).get("title"),
