@@ -35,6 +35,7 @@ BRANDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "Blue Dart": (("bluedart", "blue dart"), ("bluedart.com",)),
     "FedEx": (("fedex",), ("fedex.com",)),
     "DHL": (("dhl",), ("dhl.com", "dhl.co.in")),
+    "Aramex": (("aramex",), ("aramex.com",)),
     "FASTag / NHAI": (("fastag", "nhai"), ("nhai.gov.in", "ihmcl.co.in", "npci.org.in")),
     "Parivahan / e-Challan": (("parivahan", "e-challan", "echallan", "traffic challan"), ("parivahan.gov.in",)),
     "Netflix": (("netflix",), ("netflix.com",)),

@@ -356,3 +356,13 @@ def test_vote_page_events_wall_and_private_stats():
     assert c.get("/api/vp/claim-key").status_code == 404
     page = c.get(f"/vote-stats?key={k}").text
     assert "family" in page and "Ravi bK" in page and "<b>K" not in page
+
+
+def test_offline_scam_site_is_judged_by_link_not_chrome_error_page(fake):
+    fake["probe"], fake["age"] = {"final_url": "chrome-error://chromewebdata/", "title": "This site can't be reached",
+                                  "text": "aramex.track-qp.com's server IP address could not be found.",
+                                  "screenshot": True, "session_id": "s"}, None
+    r = run("Is this link safe? https://aramex.track-qp.com")
+    assert r["verdict"] in (rules.SCAM, rules.SUSPICIOUS)
+    assert r["final_domain"] != "chromewebdata" and "Aramex" in " ".join(r["reasons"])
+    assert "wouldn't open" in r["note"]

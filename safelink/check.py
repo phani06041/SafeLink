@@ -173,6 +173,15 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         pass
 
     final_url = (probe or {}).get("final_url") or url
+    unreachable = False
+    if probe and (not final_url.lower().startswith(("http://", "https://"))
+                  or (host_of(final_url) or "").lower() == "chromewebdata"):
+        # The browser landed on its own "can't reach this site" page (chrome-error://chromewebdata).
+        # Judge the link itself, never the error page's text.
+        unreachable = True
+        probe = {k: v for k, v in probe.items() if k in ("session_id", "lite")}
+        probe["error"] = "unreachable"
+        final_url = url
     final_host = host_of(final_url) or host
     final_reg = registered_domain(final_host)
     if final_reg != reg:
@@ -192,6 +201,10 @@ async def check_message(text: str, *, reporter: str, channel: str, budget_s: flo
         if a.brand:
             # A brand look-alike whose site is already gone: scam domains are often taken down within hours.
             a.add(15, f"the {a.brand} look-alike website no longer exists (scam sites are often taken down within hours)", "dead")
+    elif unreachable:
+        note = "The website wouldn't open (it may already have been taken down), so I judged the link itself."
+        if a.brand:
+            a.add(15, f"the {a.brand} look-alike website no longer opens (scam sites are often taken down within hours)", "dead")
     elif probe is None:
         note = "The cloud browser is offline right now, so I checked the address only."
     elif lite and opened:

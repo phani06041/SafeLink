@@ -18,7 +18,7 @@ UA = {"User-Agent": "safelink-smoke-test/1.0", "Content-Type": "application/json
 
 # The three starter prompts shown on the @safelink profile (agent.STARTER_PROMPTS), plus a greeting and a known-good site.
 PROMPTS = [
-    ("Starter 1: parcel scam link", "Is this link safe? https://aramex.track-qp.com", ("SCAM",)),
+    ("Starter 1: parcel scam link", "Is this link safe? https://aramex.track-qp.com", ("SCAM", "SUSPICIOUS")),
     ("Starter 2: fake SBI KYC SMS",
      "Dear customer your SBI account will be blocked today. Update KYC now at https://sbi-kyc-update.top/login and enter OTP",
      ("SCAM", "SUSPICIOUS")),
