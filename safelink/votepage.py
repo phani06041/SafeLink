@@ -30,6 +30,10 @@ def _clean(s, pat, n):
     return s[:n]
 
 
+# The ?from= tags Phani hands out. Anything else people type into the link is counted as "other".
+SOURCES = {"friends", "story", "whatsapp", "app", "reddit", "insta", "group", "direct"}
+
+
 def record(ev: dict) -> bool:
     kind = ev.get("kind")
     visitor = _clean(ev.get("v"), r"[^A-Za-z0-9]", 32)
@@ -37,6 +41,8 @@ def record(ev: dict) -> bool:
         return False
     project = ev.get("project") if ev.get("project") in PROJECTS else None
     src = _clean(str(ev.get("src") or "").lower(), r"[^a-z0-9-]", 20) or "direct"
+    if src not in SOURCES:
+        src = "other"
     name = _clean(ev.get("name"), r"[^\w .'-]", 24) if kind == "name" else None
     if kind == "name" and not name:
         return False
@@ -88,8 +94,10 @@ def stats_html() -> str:
         today = q("SELECT COUNT(DISTINCT visitor) FROM vp_events WHERE kind='view' AND ts>=?", day0)[0][0]
         done = q("SELECT COUNT(DISTINCT visitor) FROM vp_events WHERE kind='done'")[0][0]
         opens = dict(q("SELECT project, COUNT(DISTINCT visitor) FROM vp_events WHERE kind='open' GROUP BY project"))
-        by_src = q("""SELECT src, COUNT(DISTINCT CASE WHEN kind='view' THEN visitor END),
-                      COUNT(DISTINCT CASE WHEN kind='done' THEN visitor END) FROM vp_events GROUP BY src ORDER BY 2 DESC""")
+        tags = ",".join("'%s'" % t for t in sorted(SOURCES))
+        by_src = q(f"""SELECT CASE WHEN src IN ({tags}) THEN src ELSE 'other' END AS s,
+                      COUNT(DISTINCT CASE WHEN kind='view' THEN visitor END),
+                      COUNT(DISTINCT CASE WHEN kind='done' THEN visitor END) FROM vp_events GROUP BY s ORDER BY 2 DESC""")
         names = q("SELECT name, src, show, MAX(ts) FROM vp_events WHERE kind='name' GROUP BY visitor ORDER BY 4 DESC")
     labels = {"safelink": "🛡️ SafeLink", "citypulse": "🏙️ CityPulse", "santa": "🎅 Santa Line"}
     card = lambda n, l: f'<div class="c"><b>{n}</b><span>{l}</span></div>'

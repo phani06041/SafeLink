@@ -366,3 +366,11 @@ def test_offline_scam_site_is_judged_by_link_not_chrome_error_page(fake):
     assert r["verdict"] in (rules.SCAM, rules.SUSPICIOUS)
     assert r["final_domain"] != "chromewebdata" and "Aramex" in " ".join(r["reasons"])
     assert "wouldn't open" in r["note"]
+
+
+def test_vote_page_unknown_from_tags_become_other(tmp_path, monkeypatch):
+    from safelink import votepage
+    for src in ("friends", "ialsdt", "<script>"):
+        votepage.record({"v": "visitor" + str(len(src)) + "abc", "kind": "view", "src": src})
+    html = votepage.stats_html()
+    assert "<td>friends</td>" in html and "<td>other</td>" in html and "ialsdt" not in html
